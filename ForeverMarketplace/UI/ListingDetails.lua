@@ -162,6 +162,15 @@ function Details.lines(l, now)
   local source = L[ORIGIN_LABEL[l.origin] or "ORIGIN_CHAT"]
   if l.source_channel then source = source .. " (" .. l.source_channel .. ")" end
   add(L.DETAIL_SOURCE:format(source), 0.7, 0.7, 0.7)
+  -- How a line from chat got here: this addon read it in the player's own chat, or another player's addon
+  -- read it and passed it on.
+  if l.origin == C.ORIGIN.CHAT and not l.is_own then
+    if l.relayed_by then
+      add(L.DETAIL_REACH_PASSED:format(l.relayed_by), 0.55, 0.78, 1)
+    else
+      add(L.DETAIL_REACH_DIRECT, 0.7, 0.7, 0.7)
+    end
+  end
   return out
 end
 

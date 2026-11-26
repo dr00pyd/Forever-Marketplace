@@ -95,7 +95,14 @@ function T.a_line_heard_in_the_city_reaches_the_player_far_away_once()
   FM.eq(l.price_copper, 50000, "the price")
   FM.eq(l.seller_character_name, "Seller Sam", "the seller is who wrote the line, not who passed it on")
   FM.ok(l.relayed_by == "Alice Anders" or l.relayed_by == "Bob Berg", "marked with who passed it on")
-  FM.ok(l.source_channel:find("passed on by", 1, true), "and shown as such")
+  local shown = {}
+  for _, line in ipairs(w.c.ns.ListingDetails.lines(l, FM.now)) do shown[#shown + 1] = line[1] end
+  shown = table.concat(shown, "\n")
+  FM.ok(shown:find("Heard: passed on by " .. l.relayed_by .. "'s addon", 1, true), "the details say who passed it on")
+  FM.ok(shown:find("(Trade)", 1, true), "and which channel it stood in")
+  local direct = {}
+  for _, line in ipairs(w.a.ns.ListingDetails.lines(w.a.ns.ListingStore.all()[1], FM.now)) do direct[#direct + 1] = line[1] end
+  FM.ok(table.concat(direct, "\n"):find("Heard: directly, in your own chat", 1, true), "in the city the details say it was heard directly")
   for _, c in ipairs({ w.a, w.b }) do
     local own = c.ns.ListingStore.all()[1]
     FM.eq(c.ns.ListingStore.count(), 1, "one listing in the city too")

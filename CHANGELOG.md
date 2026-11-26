@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5 (2026-11-26): heard directly, or passed on
+
+- The details of a listing read from chat now say how it reached you: "Heard: directly, in your own chat",
+  or "Heard: passed on by <player>'s addon" (in blue) when another player's addon read it and passed it on.
+  The source line keeps the channel the message stood in.
+
 ## 0.4.4 (2026-11-26): "I need ..." is read again
 
 - **Fixed a mistake made in 0.4.1:** a request that began with "I need" ("I need a portal to SW", "I need

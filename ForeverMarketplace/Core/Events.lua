@@ -143,7 +143,7 @@ local function onChatLine(c, peerName, _, heardAt, sameWithin)
     region = Id.region(),
     ruleset = Id.ruleset(),
     faction = Id.faction(),
-    channel = L.SOURCE_VIA:format(L[SOURCE_OF[c.kind]] or c.kind, peerName),
+    channel = L[SOURCE_OF[c.kind]] or c.kind,
     kind = c.kind,
     relayedBy = peerName,
     sameWithin = sameWithin,
