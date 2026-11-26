@@ -78,7 +78,7 @@ jobs:
       - name: Upload to CurseForge
         id: upload
         env:
-          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID || secrets.CURSEFORGE_PROJECT_ID }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           DO_UPLOAD: ${{ (github.event_name == 'push' && vars.CURSEFORGE_UPLOAD != 'false') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
         run: |
