@@ -1,0 +1,91 @@
+name: Release
+
+# A tag is the only thing that starts a release, and the only source of the version number:
+#   vX.Y.Z          -> CurseForge Release
+#   vX.Y.Z-beta.N   -> CurseForge Beta
+# "Run workflow" (below) runs the same steps for a tag by hand; there the upload is off unless ticked.
+# The repository variable CURSEFORGE_UPLOAD=false turns the upload off for tags too (a full dry run).
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build (vX.Y.Z or vX.Y.Z-beta.N)"
+        required: true
+      upload:
+        description: "Upload to CurseForge (leave off for a dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the Lua runtime the tests use
+        run: python -m pip install --disable-pip-version-check "lupa==2.8"
+
+      - name: Version and channel from the tag
+        id: plan
+        run: python tools/release.py plan --tag "$TAG"
+
+      - name: Write the version into the .toc files and the code
+        run: python tools/release.py stamp --version "${{ steps.plan.outputs.version }}"
+
+      - name: Release notes from CHANGELOG.md
+        run: python tools/release.py notes --version "${{ steps.plan.outputs.version }}" --out "$RUNNER_TEMP/notes.md"
+
+      - name: Tests, checks and package
+        run: python tools/build_zip.py
+
+      - name: Zip, .toc, code and changelog say the same version
+        run: python tools/release.py check --version "${{ steps.plan.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.plan.outputs.zip }}
+          path: dist/${{ steps.plan.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 90
+
+      # Remembers the CurseForge file id of this version, so a job that is run again does not upload twice
+      # while the file is still waiting to appear in the project's public list.
+      - uses: actions/cache@v4
+        with:
+          path: .release-marker
+          key: curseforge-${{ steps.plan.outputs.version }}
+
+      - name: Upload to CurseForge
+        id: upload
+        env:
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          DO_UPLOAD: ${{ (github.event_name == 'push' && vars.CURSEFORGE_UPLOAD != 'false') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
+        run: |
+          flag="--dry-run"
+          if [ "$DO_UPLOAD" = "true" ]; then flag=""; fi
+          python tools/release.py upload \
+            --version "${{ steps.plan.outputs.version }}" \
+            --channel "${{ steps.plan.outputs.channel }}" \
+            --notes "$RUNNER_TEMP/notes.md" \
+            --marker .release-marker/file-id.txt $flag

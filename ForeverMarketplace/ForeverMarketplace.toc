@@ -1,0 +1,63 @@
+## Interface: 16001
+## Title: Forever Marketplace
+## Notes: Trade chat, organized. Turns WTS, WTB, WTT and LFW messages into a searchable board.
+## Author: WoW4Ever
+## Version: 0.4.1
+## SavedVariables: ForeverMarketplaceDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## AddonCompartmentFunc: ForeverMarketplace_OnCompartmentClick
+## Category: Auction House & Vendors
+
+Core\Constants.lua
+Core\Init.lua
+Localization\enUS.lua
+
+Data\Language\TradeIntent.lua
+Data\Language\TradeTerms.lua
+Data\Language\ItemAliases.lua
+Data\Language\ProfessionAliases.lua
+Data\Language\ServiceAliases.lua
+Data\Language\PaymentTerms.lua
+Data\Language\PriceTerms.lua
+Data\Language\LocationAliases.lua
+Data\Language\CommonMisspellings.lua
+Data\ItemIndex.lua
+
+Parser\Normalizer.lua
+Parser\PriceParser.lua
+Parser\QuantityParser.lua
+Parser\IntentParser.lua
+Parser\ServiceParser.lua
+Parser\ItemParser.lua
+Parser\ChatParser.lua
+
+Core\Database.lua
+Core\Identity.lua
+
+Listings\ListingModel.lua
+Listings\Deduplicator.lua
+Listings\ListingLifecycle.lua
+Listings\ListingStore.lua
+
+Communication\Protocol.lua
+Communication\CommunitySync.lua
+Communication\Compose.lua
+Watchlist\Watchlist.lua
+Reputation\PersonalReviews.lua
+Reputation\TradeLog.lua
+Market\PriceHistory.lua
+
+UI\Skin.lua
+UI\Widgets.lua
+Core\Events.lua
+UI\ListingDetails.lua
+UI\BrowseView.lua
+UI\MyListings.lua
+UI\EditListing.lua
+UI\PostDialog.lua
+UI\WatchlistView.lua
+UI\ReputationView.lua
+UI\SettingsView.lua
+UI\MainWindow.lua
+UI\MinimapButton.lua
+UI\Notifications.lua

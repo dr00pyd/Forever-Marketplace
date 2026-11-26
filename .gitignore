@@ -1,0 +1,6 @@
+dist/
+__pycache__/
+*.pyc
+tests/corpus-real/unlabelled.jsonl
+tools/forbidden_words.local.txt
+.release-marker/

@@ -1,0 +1,73 @@
+// HELD-OUT TEST SET. Never used to develop or tune the language rules: when a message here fails, the
+// failure is reported, and a NEW message of the same kind goes into corpus-manual/ for development.
+// ALL DATA IS TEST DATA. {{Name#id}} becomes an item hyperlink. "cat":"ambiguous" marks messages a human
+// cannot read with certainty either; they are reported separately.
+{"msg":"WTS {{Mooncloth Bag#14155}} 28g","ad":true,"listings":[{"type":"SELL","name":"mooncloth bag","price":280000}]}
+{"msg":"wtb {{Arcanite Bar#12360}} x3, 35g ea","ad":true,"listings":[{"type":"BUY","name":"arcanite bar","price":350000,"ptype":"UNIT","qty":3}]}
+{"msg":"Selling 4 stacks of {{Thorium Ore#10620}} - 6g per stack. /w me","ad":true,"listings":[{"type":"SELL","name":"thorium ore","price":60000,"ptype":"STACK","qty":4}]}
+{"msg":"WTS {{Elixir of the Mongoose#13452}} 2g75s each, bulk discount","ad":true,"listings":[{"type":"SELL","name":"elixir of the mongoose","price":27500,"ptype":"UNIT"}]}
+{"msg":"wts gfpp 3g ea","ad":true,"listings":[{"type":"SELL","name":"gfpp","alt":["Greater Fire Protection Potion"],"price":30000,"ptype":"UNIT"}]}
+{"msg":"WTB lotus 90g","ad":true,"listings":[{"type":"BUY","name":"lotus","alt":["Black Lotus"],"price":900000}]}
+{"msg":"wts devilsaur leather 11g each have 14","ad":true,"listings":[{"type":"SELL","name":"devilsaur leather","price":110000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Truesilver Bar#6037}} 2g80s ea , {{Mithril Bar#3860}} 55s ea","ad":true,"listings":[{"type":"SELL","name":"truesilver bar","price":28000,"ptype":"UNIT"},{"type":"SELL","name":"mithril bar","price":5500,"ptype":"UNIT"}]}
+{"msg":"WTS {{Ironfoe#11684}} 900g obo, pst","ad":true,"listings":[{"type":"SELL","name":"ironfoe","price":9000000,"negotiable":true}]}
+{"msg":"wtb {{Core Leather#17012}} pst with price","ad":true,"listings":[{"type":"BUY","name":"core leather","price":null}]}
+{"msg":"WTS 10x {{Large Brilliant Shard#14344}} 6g50s each or 60g for all 10","ad":true,"listings":[{"type":"SELL","name":"large brilliant shard","price":65000,"ptype":"UNIT","qty":10}]}
+{"msg":"wts thorium bar x40 70s each","ad":true,"listings":[{"type":"SELL","name":"thorium bar","price":7000,"ptype":"UNIT","qty":40}]}
+{"msg":"WTS {{Dreamfoil#13463}} 1 stack 9g","ad":true,"listings":[{"type":"SELL","name":"dreamfoil","price":90000,"qty":1}]}
+{"msg":"Buying {{Rugged Leather#8170}} 18s each, send COD to Testbuyer","ad":true,"listings":[{"type":"BUY","name":"rugged leather","price":1800,"ptype":"UNIT"}]}
+{"msg":"WTS {{Stormrage Cover#16900}} jk its BoP","ad":false,"listings":[]}
+{"msg":"wtt {{Essence of Water#7080}} for {{Essence of Air#7082}} 1:1","ad":true,"listings":[{"type":"TRADE","name":"essence of water","want":"essence of air","price":null}]}
+{"msg":"WTS {{Freezing Band#942}} 400g, {{Myrmidon's Signet#2246}} 150g","ad":true,"listings":[{"type":"SELL","name":"freezing band","price":4000000},{"type":"SELL","name":"myrmidon's signet","price":1500000}]}
+{"msg":"wts flask of the titans 90g","ad":true,"listings":[{"type":"SELL","name":"flask of the titans","price":900000}]}
+{"msg":"WTS {{Pattern: Mooncloth Bag#14499}} 45g","ad":true,"listings":[{"type":"SELL","name":"pattern: mooncloth bag","price":450000}]}
+{"msg":"WTB {{Formula: Enchant Weapon - Crusader#16252}} 60g","ad":true,"listings":[{"type":"BUY","name":"formula: enchant weapon - crusader","price":600000}]}
+{"msg":"WTS {{Arcane Crystal#12363}} 17g50s","ad":true,"listings":[{"type":"SELL","name":"arcane crystal","price":175000}]}
+{"msg":"wts 2x {{Azerothian Diamond#12800}} 19g each & 5x {{Star Ruby#7910}} 7g each","ad":true,"listings":[{"type":"SELL","name":"azerothian diamond","price":190000,"ptype":"UNIT","qty":2},{"type":"SELL","name":"star ruby","price":70000,"ptype":"UNIT","qty":5}]}
+{"msg":"WTS {{Runecloth#14047}} 20 stacks, 1g10s/stack, will mail","ad":true,"listings":[{"type":"SELL","name":"runecloth","price":11000,"ptype":"STACK","qty":20}]}
+{"msg":"WTB {{Mooncloth#14342}} 19g, {{Felcloth#14256}} 3g50s","ad":true,"listings":[{"type":"BUY","name":"mooncloth","price":190000},{"type":"BUY","name":"felcloth","price":35000}]}
+{"msg":"wts epic boe {{Skullflame Shield#1168}} 700g","ad":true,"listings":[{"type":"SELL","name":"skullflame shield","price":7000000}]}
+{"msg":"WTS {{Major Healing Potion#13446}} 80s each (min 10)","ad":true,"listings":[{"type":"SELL","name":"major healing potion","price":8000,"ptype":"UNIT"}]}
+{"msg":"wts {{Greater Nature Protection Potion#13458}} x20 3g/ea","ad":true,"listings":[{"type":"SELL","name":"greater nature protection potion","price":30000,"ptype":"UNIT","qty":20}]}
+{"msg":"WTS {{Dark Iron Bar#11371}} 5g","ad":true,"listings":[{"type":"SELL","name":"dark iron bar","price":50000}]}
+{"msg":"selling {{Wicked Claw#8146}} 20s","ad":true,"listings":[{"type":"SELL","name":"wicked claw","price":2000}]}
+{"msg":"Anyone have {{Righteous Orb#12811}} for sale? need 2","ad":true,"listings":[{"type":"BUY","name":"righteous orb","price":null}]}
+{"msg":"LFW enchanter: +7 str bracers, +5 all resist cloak, greater stats chest. ur mats, tips","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LF Enchanter with +55 healing, have mats, will tip 20g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Enchanting","price":200000,"materials":"CUSTOMER"}]}
+{"msg":"wts port to darn 1g","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Portal","price":10000}]}
+{"msg":"WTB port SW 2g pst","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Portal","price":20000}]}
+{"msg":"WTS summons to BRM 3g each","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Summon","price":30000}]}
+{"msg":"LF tailor for {{Truefaith Vestments#14154}}, got all the mats, 40g fee","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Tailoring","price":400000,"materials":"CUSTOMER"}]}
+{"msg":"Blacksmith LFW, can make {{Lionheart Helm#12640}} and {{Stronghold Gauntlets#12639}}. Your mats + tip","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Blacksmithing","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LF alchemist with flask recipes, my mats","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Alchemy","price":null,"materials":"CUSTOMER"}]}
+{"msg":"WTS arcanite xmute 8g, your mats","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Alchemy","price":80000,"materials":"CUSTOMER"}]}
+{"msg":"rogue LFW opening lockboxes for free, tips welcome","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Lockpicking","price":null}]}
+{"msg":"need a lockpick for {{Eternium Lockbox#16885}} paying 1g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Lockpicking","price":10000}]}
+{"msg":"LFW Engineering, {{Field Repair Bot 74A#18232}} and {{Force Reactive Disk#18168}}, mats from you","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Engineering","price":null}]}
+{"msg":"wtb enchanter for fiery weapon 3g + mats","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Enchanting","price":30000}]}
+{"msg":"LF leatherworker to craft {{Devilsaur Gauntlets#15063}} tipping 10g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Leatherworking","price":100000}]}
+{"msg":"WTS {{Bottomless Bag#14156}} 120g. Also LFW tailoring, mooncloth cd up","ad":true,"listings":[{"type":"SELL","name":"bottomless bag","price":1200000},{"type":"SERVICE_OFFER","profession":"Tailoring","price":null}]}
+{"msg":"LFM BRD arena/anger runs need healer","ad":false,"listings":[]}
+{"msg":"LFG Strat live or UD, 58 mage","ad":false,"listings":[]}
+{"msg":"<Testers of Azeroth> is recruiting! Raiding MC wed/sun. /w for invite","ad":false,"listings":[]}
+{"msg":"does anyone know if the neutral AH shares with ours?","ad":false,"listings":[]}
+{"msg":"just vendored a stack of runecloth for 2s lol","ad":false,"listings":[]}
+{"msg":"pc on {{Staff of Jordan#873}}?","ad":false,"listings":[]}
+{"msg":"how much for a port usually?","ad":false,"listings":[]}
+{"msg":"ty for the summon!","ad":false,"listings":[]}
+{"msg":"that enchanter scammed me dont trade with him","ad":false,"listings":[]}
+{"msg":"gratz on {{Krol Blade#2244}}!","ad":false,"listings":[]}
+{"msg":"need 1 more for onyxia","ad":false,"listings":[]}
+{"msg":"any healers want to run ZG?","ad":false,"listings":[]}
+{"msg":"I'll buy you a beer if you help me kill this elite","ad":false,"listings":[]}
+{"msg":"where can i sell grey items fastest","ad":false,"listings":[]}
+{"msg":"WTS {{Black Lotus#13468}} {{Mountain Silversage#13467}} {{Plaguebloom#13466}} 100g","cat":"ambiguous","ad":true,"listings":[{"type":"SELL","name":"black lotus","price":null},{"type":"SELL","name":"mountain silversage","price":null},{"type":"SELL","name":"plaguebloom","price":null}]}
+{"msg":"WTS arcanite 40g","cat":"ambiguous","ad":true,"listings":[{"type":"SELL","name":"arcanite","price":400000}]}
+{"msg":"WTS {{Lava Core#17011}} 15 each","cat":"ambiguous","ad":true,"listings":[{"type":"SELL","name":"lava core","price":null}]}
+{"msg":"wtb devilsaur 100g","cat":"ambiguous","ad":true,"listings":[{"type":"BUY","name":"devilsaur","price":1000000}]}
+{"msg":"WTS {{Fiery Core#17010}} 25g {{Lava Core#17011}} 15g or both 35","cat":"ambiguous","ad":true,"listings":[{"type":"SELL","name":"fiery core","price":250000},{"type":"SELL","name":"lava core","price":150000}]}
+{"msg":"enchanter here, your mats or mine, prices vary","cat":"ambiguous","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":null,"materials":"UNKNOWN"}]}
+{"msg":"WTS {{Runecloth Bag#14046}} 5g 2 left","cat":"ambiguous","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","price":50000}]}
+{"msg":"selling stuff cheap, whisper for list","cat":"ambiguous","ad":false,"listings":[]}
+{"msg":"WTS {{Arcanite Bar#12360}} 40g / {{Arcane Crystal#12363}} 18g / {{Thorium Bar#12359}} 80s","ad":true,"listings":[{"type":"SELL","name":"arcanite bar","price":400000},{"type":"SELL","name":"arcane crystal","price":180000},{"type":"SELL","name":"thorium bar","price":8000}]}
+{"msg":"WTB {{Flask of Supreme Power#13512}} 105g, i'll take 4","ad":true,"listings":[{"type":"BUY","name":"flask of supreme power","price":1050000}]}

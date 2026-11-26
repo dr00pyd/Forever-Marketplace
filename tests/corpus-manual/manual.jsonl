@@ -1,0 +1,175 @@
+// Hand-written trade messages with expected results. Written independently of tools/gen_corpus.py.
+// ALL DATA IS TEST DATA: names, prices and item ids are made up. {{Name#id}} becomes an item hyperlink.
+// Fields checked per listing: type + name (or profession), price (copper, null = no price may be shown).
+{"msg":"WTS {{Runecloth Bag#14046}} 5g each","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","item_id":14046,"price":50000,"ptype":"UNIT","qty":null}]}
+{"msg":"WTB 20x {{Thorium Bar#12359}} 12g stack","ad":true,"listings":[{"type":"BUY","name":"thorium bar","price":120000,"ptype":"STACK","qty":20}]}
+{"msg":"LFW Enchanting Crusader your mats + 10g","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":100000,"materials":"CUSTOMER"}]}
+{"msg":"WTT {{Arcanite Bar#12360}} for {{Arcane Crystal#12363}}","ad":true,"listings":[{"type":"TRADE","name":"arcanite bar","want":"arcane crystal","price":null}]}
+{"msg":"wts runecloth bags 4g50s ea, got 6 of them. pst","ad":true,"listings":[{"type":"SELL","name":"runecloth bags","price":45000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Flask of the Titans#13510}} 95g, {{Flask of Supreme Power#13512}} 110g, {{Flask of Distilled Wisdom#13511}} 100g pst","ad":true,"listings":[{"type":"SELL","name":"flask of the titans","price":950000},{"type":"SELL","name":"flask of supreme power","price":1100000},{"type":"SELL","name":"flask of distilled wisdom","price":1000000}]}
+{"msg":"WTS {{Runecloth Bag#14046}} 5g {{Mooncloth Bag#14155}} 30g","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","price":50000},{"type":"SELL","name":"mooncloth bag","price":300000}]}
+{"msg":"WTS {{Krol Blade#2244}} and {{Staff of Jordan#873}} 500g for both","ad":true,"listings":[{"type":"SELL","name":"krol blade","price":null},{"type":"SELL","name":"staff of jordan","price":null}]}
+{"msg":"WTS {{Krol Blade#2244}} {{Staff of Jordan#873}} 250g","ad":true,"listings":[{"type":"SELL","name":"krol blade","price":null},{"type":"SELL","name":"staff of jordan","price":null}]}
+{"msg":"WTB {{Arcane Crystal#12363}} 15-17g each","ad":true,"listings":[{"type":"BUY","name":"arcane crystal","price":150000,"price_max":170000,"ptype":"UNIT"}]}
+{"msg":"wts thorium bars 12,5g/stack","ad":true,"listings":[{"type":"SELL","name":"thorium bars","price":125000,"ptype":"STACK"}]}
+{"msg":"WTS {{Black Lotus#13468}} 1,000g serious offers only","ad":true,"listings":[{"type":"SELL","name":"black lotus","price":10000000}]}
+{"msg":"WTS {{Lava Core#17011}} 15g50s each","ad":true,"listings":[{"type":"SELL","name":"lava core","price":155000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Essence of Fire#7078}} 2g 50s ea x12","ad":true,"listings":[{"type":"SELL","name":"essence of fire","price":25000,"ptype":"UNIT","qty":12}]}
+{"msg":"wtb 10 {{Large Brilliant Shard#14344}} @ 6g","ad":true,"listings":[{"type":"BUY","name":"large brilliant shard","price":60000,"qty":10}]}
+{"msg":"WTS Edgemasters 400g obo","ad":true,"listings":[{"type":"SELL","name":"edgemasters","alt":["Edgemaster's Handguards"],"price":4000000,"negotiable":true}]}
+{"msg":"WTS boe epics: {{Krol Blade#2244}} 300g, {{Staff of Jordan#873}} 250g","ad":true,"listings":[{"type":"SELL","name":"krol blade","price":3000000},{"type":"SELL","name":"staff of jordan","price":2500000}]}
+{"msg":"WTS {{Runecloth Bag#14046}} 5","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","price":null}]}
+{"msg":"5g each {{Major Mana Potion#13444}} wts","ad":true,"listings":[{"type":"SELL","name":"major mana potion","price":50000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Krol Blade#2244}} - offers","ad":true,"listings":[{"type":"SELL","name":"krol blade","price":null}]}
+{"msg":"WTT my {{Arcanite Bar#12360}} for your {{Arcane Crystal#12363}} + 5g","ad":true,"listings":[{"type":"TRADE","name":"arcanite bar","want":"arcane crystal","price":null}]}
+{"msg":"wts 200 runecloth 1g/stack","ad":true,"listings":[{"type":"SELL","name":"runecloth","price":10000,"ptype":"STACK","qty":200}]}
+{"msg":"WTS {{Thorium Bar#12359}} 20 stacks 11g/stack","ad":true,"listings":[{"type":"SELL","name":"thorium bar","price":110000,"ptype":"STACK","qty":20}]}
+{"msg":"buying all righteous orbs 25g each cod ok","ad":true,"listings":[{"type":"BUY","name":"righteous orbs","alt":["Righteous Orb"],"price":250000,"ptype":"UNIT"}]}
+{"msg":"WTB all your {{Dreamfoil#13463}} 45s each","ad":true,"listings":[{"type":"BUY","name":"dreamfoil","price":4500,"ptype":"UNIT"}]}
+{"msg":"WTS {{Staff of Jordan#873}} 250g firm","ad":true,"listings":[{"type":"SELL","name":"staff of jordan","price":2500000}]}
+{"msg":"WTS {{Arcane Crystal#12363}} x5 18g ea or all for 85g","ad":true,"listings":[{"type":"SELL","name":"arcane crystal","price":180000,"ptype":"UNIT","qty":5}]}
+{"msg":"Selling {{Devilsaur Leather#15417}} 12g each, {{Rugged Leather#8170}} 20s each, /w Testseller","ad":true,"listings":[{"type":"SELL","name":"devilsaur leather","price":120000,"ptype":"UNIT"},{"type":"SELL","name":"rugged leather","price":2000,"ptype":"UNIT"}]}
+{"msg":"WTS Mooncloth 22g/Felcloth 4g","ad":true,"listings":[{"type":"SELL","name":"mooncloth","price":220000},{"type":"SELL","name":"felcloth","price":40000}]}
+{"msg":"wts runecloth 80s a stack, 10 stacks available","ad":true,"listings":[{"type":"SELL","name":"runecloth","price":8000,"ptype":"STACK"}]}
+{"msg":"WTS [Arcanite Bar] 1.5k","ad":true,"listings":[{"type":"SELL","name":"arcanite bar","price":15000000}]}
+{"msg":"wts [Elixir of the Mongoose] 3g ea, have 40","ad":true,"listings":[{"type":"SELL","name":"elixir of the mongoose","price":30000,"ptype":"UNIT"}]}
+{"msg":"WTS 5g for 1 stack of {{Bolt of Runecloth#14048}}","ad":true,"listings":[{"type":"SELL","name":"bolt of runecloth","price":50000}]}
+{"msg":"wtb {{Golden Sansam#13464}} 1g ea, will buy any amount","ad":true,"listings":[{"type":"BUY","name":"golden sansam","price":10000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Robe of the Archmage#14152}} 180g or trade for {{Truefaith Vestments#14154}}","ad":true,"listings":[{"type":"SELL","name":"robe of the archmage","price":1800000}]}
+{"msg":"WTS {{Dark Iron Ore#11370}} 2g50 each","ad":true,"listings":[{"type":"SELL","name":"dark iron ore","price":25000,"ptype":"UNIT"}]}
+{"msg":"wts dark iron ore 2.5g ea /w me","ad":true,"listings":[{"type":"SELL","name":"dark iron ore","price":25000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Stonescale Eel#13422}}x20 50s each","ad":true,"listings":[{"type":"SELL","name":"stonescale eel","price":5000,"ptype":"UNIT","qty":20}]}
+{"msg":"WTS 3x{{Azerothian Diamond#12800}} 20g each","ad":true,"listings":[{"type":"SELL","name":"azerothian diamond","price":200000,"ptype":"UNIT","qty":3}]}
+{"msg":"WTB {{Huge Emerald#12364}} paying well","ad":true,"listings":[{"type":"BUY","name":"huge emerald","price":null}]}
+{"msg":"WTB {{Lionheart Helm#12640}} 600g","ad":true,"listings":[{"type":"BUY","name":"lionheart helm","price":6000000}]}
+{"msg":"Selling Krol Blade","ad":true,"listings":[{"type":"SELL","name":"krol blade","price":null}]}
+{"msg":"WTS {{Core Leather#17012}} 30 gold each, 4 left","ad":true,"listings":[{"type":"SELL","name":"core leather","price":300000,"ptype":"UNIT"}]}
+{"msg":"wts major mana pots 1g50s each or 25g per stack","ad":true,"listings":[{"type":"SELL","name":"major mana pots","alt":["Major Mana Potion"],"price":15000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Mithril Bar#3860}} 60s/ea {{Truesilver Bar#6037}} 3g/ea {{Thorium Bar#12359}} 70s/ea","ad":true,"listings":[{"type":"SELL","name":"mithril bar","price":6000,"ptype":"UNIT"},{"type":"SELL","name":"truesilver bar","price":30000,"ptype":"UNIT"},{"type":"SELL","name":"thorium bar","price":7000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Gromsblood#8846}}, {{Plaguebloom#13466}}, {{Dreamfoil#13463}} - 90s each","ad":true,"listings":[{"type":"SELL","name":"gromsblood","price":9000,"ptype":"UNIT"},{"type":"SELL","name":"plaguebloom","price":9000,"ptype":"UNIT"},{"type":"SELL","name":"dreamfoil","price":9000,"ptype":"UNIT"}]}
+{"msg":"anyone selling arcane crystals?","ad":true,"listings":[{"type":"BUY","name":"arcane crystals","alt":["Arcane Crystal"],"price":null}]}
+{"msg":"anyone buying {{Righteous Orb#12811}}? 22g","ad":true,"listings":[{"type":"SELL","name":"righteous orb","price":220000}]}
+{"msg":"{{Krol Blade#2244}} 250g pst","ad":true,"listings":[{"type":"SELL","name":"krol blade","price":2500000}]}
+{"msg":"WTS {{Traveler's Backpack#4500}} 22g, great for alts","ad":true,"listings":[{"type":"SELL","name":"traveler's backpack","price":220000}]}
+{"msg":"WTS lvl 60 epic mount lol jk","ad":false,"listings":[]}
+{"msg":"wtb a life","ad":false,"listings":[]}
+{"msg":"selling my soul lol","ad":false,"listings":[]}
+{"msg":"i sold my krol blade for 300g yesterday","ad":false,"listings":[]}
+{"msg":"how much do thorium bars sell for?","ad":false,"listings":[]}
+{"msg":"what's the price of black lotus these days","ad":false,"listings":[]}
+{"msg":"need help with a quest in WPL","ad":false,"listings":[]}
+{"msg":"Looking for a guild that raids weekends","ad":false,"listings":[]}
+{"msg":"LFM Strat UD need 1 dps then go","ad":false,"listings":[]}
+{"msg":"LF1M tank Scholo, last spot","ad":false,"listings":[]}
+{"msg":"<Test Guild> recruiting for MC/BWL, need healers and warlocks","ad":false,"listings":[]}
+{"msg":"that {{Krol Blade#2244}} is not worth 300g","ad":false,"listings":[]}
+{"msg":"gz! i paid 90g for mine","ad":false,"listings":[]}
+{"msg":"stop spamming trade please","ad":false,"listings":[]}
+{"msg":"any tips for a new warrior?","ad":false,"listings":[]}
+{"msg":"buy low sell high","ad":false,"listings":[]}
+{"msg":"need 5 more people for the world boss","ad":false,"listings":[]}
+{"msg":"trading is so slow today","ad":false,"listings":[]}
+{"msg":"the AH has {{Arcanite Bar#12360}} for 40g, crazy","ad":false,"listings":[]}
+{"msg":"lf tank and healer for UBRS, have key","ad":false,"listings":[]}
+{"msg":"LFG ZG, 60 rogue","ad":false,"listings":[]}
+{"msg":"i can't sell this, it's soulbound","ad":false,"listings":[]}
+{"msg":"anyone know what {{Lava Core#17011}} is used for?","ad":false,"listings":[]}
+{"msg":"enchanter LFW, have crusader, fiery, +9 str bracers. your mats, tips appreciated","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LF enchanter with crusader, my mats, 15g tip","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Enchanting","price":150000,"materials":"CUSTOMER"}]}
+{"msg":"LF blacksmith who can make {{Lionheart Helm#12640}}, i have all mats, 50g tip","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Blacksmithing","price":500000,"materials":"CUSTOMER"}]}
+{"msg":"WTS port IF/SW/Darn 1g each","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Portal","price":10000}]}
+{"msg":"wtb summon to BRM 2g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Summon","price":20000}]}
+{"msg":"selling portals to all cities 1g, summons 2g","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Portal","price":10000},{"type":"SERVICE_OFFER","profession":"Summon","price":20000}]}
+{"msg":"any mages online for a port to Darnassus? paying 2g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Portal","price":20000}]}
+{"msg":"WTB Crusader enchant, have mats","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Enchanting","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LFW Tailoring - bottomless bags, mooncloth robes. Your mats, free for guildies, 5g for others","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Tailoring","price":50000,"materials":"CUSTOMER"}]}
+{"msg":"Lockpicking service, open your lockboxes, tips appreciated. LFW","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Lockpicking","price":null}]}
+{"msg":"LFW alchemist, arcanite transmute up, 5g + your mats","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Alchemy","price":50000,"materials":"CUSTOMER"}]}
+{"msg":"can anyone craft {{Lionheart Helm#12640}}? got mats","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"","price":null,"materials":"CUSTOMER"}]}
+{"msg":"Need an engineer for {{Force Reactive Disk#18168}}, mats ready, 30g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Engineering","price":300000,"materials":"CUSTOMER"}]}
+{"msg":"LFW BS / LW, your mats, tip what you like","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Blacksmithing","price":null,"materials":"CUSTOMER"},{"type":"SERVICE_OFFER","profession":"Leatherworking","price":null,"materials":"CUSTOMER"}]}
+{"msg":"WTS enchants: crusader 15g, fiery 5g, lifestealing 40g. my mats","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":150000},{"type":"SERVICE_OFFER","profession":"Enchanting","price":50000},{"type":"SERVICE_OFFER","profession":"Enchanting","price":400000}]}
+{"msg":"WTS enchanting mats: {{Illusion Dust#16204}} 2g ea, {{Large Brilliant Shard#14344}} 7g ea","ad":true,"listings":[{"type":"SELL","name":"illusion dust","price":20000,"ptype":"UNIT"},{"type":"SELL","name":"large brilliant shard","price":70000,"ptype":"UNIT"}]}
+{"msg":"WTS mage port anywhere 50s","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Portal","price":5000}]}
+{"msg":"Offering free summons to Blackrock Mountain for the next 10 min","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Summon","price":0}]}
+{"msg":"WTB lockpick on {{Thorium Lockbox#5759}} 1g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Lockpicking","price":10000}]}
+{"msg":"wts {{Runecloth Bag#14046}} 5g ea wtb {{Mooncloth#14342}} 20g ea","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","price":50000,"ptype":"UNIT"},{"type":"BUY","name":"mooncloth","price":200000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Elixir of the Mongoose#13452}} 3g each also LFW alchemy your mats","ad":true,"listings":[{"type":"SELL","name":"elixir of the mongoose","price":30000,"ptype":"UNIT"},{"type":"SERVICE_OFFER","profession":"Alchemy","price":null,"materials":"CUSTOMER"}]}
+{"msg":"WTS {{Cured Rugged Hide#15407}} 9g. Also LFM UBRS","ad":true,"listings":[{"type":"SELL","name":"cured rugged hide","price":90000}]}
+{"msg":"WTS {{Enchanted Thorium Bar#12655}} 14 g  each !!!","ad":true,"listings":[{"type":"SELL","name":"enchanted thorium bar","price":140000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Mountain Silversage#13467}} 1G 20S per","ad":true,"listings":[{"type":"SELL","name":"mountain silversage","price":12000,"ptype":"UNIT"}]}
+{"msg":"wts fiery core 28g","ad":true,"listings":[{"type":"SELL","name":"fiery core","price":280000}]}
+{"msg":"WTS {{Star Ruby#7910}} 8g c.o.d available","ad":true,"listings":[{"type":"SELL","name":"star ruby","price":80000}]}
+{"msg":"WTB {{Devilsaur Leather#15417}} x40 for 10g each, mail COD to Testbuyer","ad":true,"listings":[{"type":"BUY","name":"devilsaur leather","price":100000,"ptype":"UNIT","qty":40}]}
+{"msg":"WTS T0 bracers BoE 25g","ad":true,"listings":[{"type":"SELL","name":"t0 bracers boe","price":250000}]}
+{"msg":"WTS +15 agi enchant 20g my mats","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":200000,"materials":"CRAFTER"}]}
+{"msg":"WTS {{Greater Fire Protection Potion#13457}} 3g 20s","ad":true,"listings":[{"type":"SELL","name":"greater fire protection potion","price":32000}]}
+{"msg":"WTS {{Runecloth Bag#14046}} 5g each, cheaper than AH (6g)","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","price":50000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Arcanite Bar#12360}} 38g (ah is 42g)","ad":true,"listings":[{"type":"SELL","name":"arcanite bar","price":380000}]}
+{"msg":"wts 2 {{Black Lotus#13468}} 85g each = 170g total","ad":true,"listings":[{"type":"SELL","name":"black lotus","price":850000,"ptype":"UNIT","qty":2}]}
+{"msg":"WTS {{Rugged Leather#8170}} 5 stacks, 4g per stack","ad":true,"listings":[{"type":"SELL","name":"rugged leather","price":40000,"ptype":"STACK","qty":5}]}
+{"msg":"wtb runecloth, paying 1g20s per stack, any amount","ad":true,"listings":[{"type":"BUY","name":"runecloth","price":12000,"ptype":"STACK"}]}
+{"msg":"LTB {{Edgemaster's Handguards#14551}} 350-400g","ad":true,"listings":[{"type":"BUY","name":"edgemaster's handguards","price":3500000,"price_max":4000000}]}
+{"msg":"ISO {{Hide of the Wild#18510}} crafter, have mats + 20g","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"","price":200000,"materials":"CUSTOMER"}]}
+{"msg":"WTS {{Illusion Dust#16204}} 2g each min 20","ad":true,"listings":[{"type":"SELL","name":"illusion dust","price":20000,"ptype":"UNIT"}]}
+{"msg":"WTS {{Lionheart Helm#12640}} 5g lol jk","ad":false,"listings":[]}
+{"msg":"does anyone have {{Arcane Crystal#12363}} for sale? paying 16g","ad":true,"listings":[{"type":"BUY","name":"arcane crystal","price":160000}]}
+{"msg":"who has {{Lava Core#17011}} for sale","ad":true,"listings":[{"type":"BUY","name":"lava core","price":null}]}
+{"msg":"LF blacksmith for {{Arcanite Reaper#12784}}, have all the mats, 25g fee","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Blacksmithing","price":250000,"materials":"CUSTOMER"}]}
+{"msg":"wtb alchemist for flask of the titans 10g + mats","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Alchemy","price":100000}]}
+{"msg":"selling things, whisper me","cat":"ambiguous","ad":false,"listings":[]}
+{"msg":"WTS gear and items pst","cat":"ambiguous","ad":false,"listings":[]}
+{"msg":"LFW [Enchanting] and [Tailoring] your mats in SW. Have neck, 8% / 4% speed, +15 AGI 2H, Insight/Recovery/Revelation.","real":true,"ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":null,"materials":"CUSTOMER"},{"type":"SERVICE_OFFER","profession":"Tailoring","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LFW |cffffd000|Htrade:Player-1-0000TEST:7411:333|h[Enchanting]|h|r your mats, tips appreciated","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LFW |cffffd000|Htrade:2018:300|h[Blacksmithing]|h|r can make {{Lionheart Helm#12640}}, your mats","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Blacksmithing","price":null,"materials":"CUSTOMER"}]}
+{"msg":"LFW enchanting and tailoring, port to IF, 50s","cat":"ambiguous","ad":true,"listings":[{"type":"SERVICE_OFFER","profession":"Enchanting","price":null},{"type":"SERVICE_OFFER","profession":"Tailoring","price":null},{"type":"SERVICE_OFFER","profession":"Portal","price":null}]}
+{"msg":"WTB crusader enchant, paying for mats and a tip","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Enchanting","price":null}]}
+{"msg":"WTS enchanting mats 2g each","ad":true,"listings":[{"type":"SELL","name":"enchanting mats","price":20000,"ptype":"UNIT"}]}
+{"msg":"anyone need a tank for brd","ad":false,"listings":[]}
+{"msg":"anyone want to duel?","ad":false,"listings":[]}
+{"msg":"y a un groupe pour hache-tripes ?","ad":false,"listings":[]}
+{"msg":"my lockpicking skill is 135 lol","ad":true,"cat":"ambiguous","listings":[{"type":"SERVICE_OFFER","profession":"Lockpicking","price":null}]}
+{"msg":"what level skill do i need for enchanting crusader?","ad":false,"listings":[]}
+{"msg":"WTS {{Rugged Leather#8170}} 25s per piece","ad":true,"listings":[{"type":"SELL","name":"rugged leather","price":2500,"ptype":"UNIT"}]}
+{"msg":"WTS gold cheap and fast www.testgoldshop.com 10% off","ad":false,"listings":[]}
+{"msg":"Selling gold, paypal only, /w me","ad":false,"listings":[]}
+{"msg":"WTS {{Golden Sansam#13464}} 1g each","ad":true,"listings":[{"type":"SELL","name":"golden sansam","price":10000,"ptype":"UNIT"}]}
+{"msg":"cheap boosts discord.gg/testserver","ad":false,"listings":[]}
+{"msg":"LF rouge for {{Iron Lockbox#4634}}","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Lockpicking","price":null}]}
+{"msg":"lfenchant crusader have mats","ad":true,"listings":[{"type":"SERVICE_REQUEST","profession":"Enchanting","price":null,"materials":"CUSTOMER"}]}
+{"msg":"S\u00e4ljer {{Runecloth Bag#14046}} 5g","ad":true,"listings":[{"type":"SELL","name":"runecloth bag","price":50000}]}
+{"msg":"vendo {{Thorium Bar#12359}} 80s","ad":true,"listings":[{"type":"SELL","name":"thorium bar","price":8000}]}
+{"msg":"compro {{Black Lotus#13468}} 90g","ad":true,"listings":[{"type":"BUY","name":"black lotus","price":900000}]}
+{"msg":"suche gruppe f\u00fcr BRD","ad":false,"listings":[]}
+{"msg": "enchanting skill 300 finally!!", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "finally got 300 skill in blacksmithing", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "gz on 300 skill blacksmith", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "just hit level 35 cooking skill is so low", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "lockpicking skill 175 required for that box", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "level 60 warrior, 300 skill engineering, looking for raid guild", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "can someone tell me what level 30 cooking skill gives", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "[Enchanting] is so expensive to level, your mats are gone fast", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "lol {{Arcanite Bar#12360}} for 40g, alchemists are getting rich", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "i got {{Krol Blade#2244}} from my smith for 20g", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "the tailor in stormwind wants 5g for {{Runecloth Bag#14046}} lol", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "{{Hide of the Wild#18510}} took all my mats, leatherworking is pricey", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "you need 250 skill for crusader enchant", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "need 225 skill for that enchant", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "WTS [cheap g0ld at www.testsite.com] 5g", "ad": false, "listings": [], "from": "review 3"}
+{"msg": "[WTS] {{Arcanite Bar#12360}} 5g", "ad": true, "listings": [{"type": "SELL", "name": "arcanite bar", "price": 50000}], "from": "review 3"}
+{"msg": "[Selling] {{Krol Blade#2244}} 50g", "ad": true, "listings": [{"type": "SELL", "name": "krol blade", "price": 500000}], "from": "review 3"}
+{"msg": "WTS {{Krol Blade#2244}} [BoE] 50g", "ad": true, "listings": [{"type": "SELL", "name": "krol blade", "price": 500000}], "from": "review 3"}
+{"msg": "WTS {{Krol Blade#2244}} [50g obo]", "ad": true, "listings": [{"type": "SELL", "name": "krol blade", "price": 500000, "negotiable": true}], "from": "review 3"}
+{"msg": "WTS {{Krol Blade#2244}} 50g great for rogues", "ad": true, "listings": [{"type": "SELL", "name": "krol blade", "price": 500000}], "from": "review 3"}
+{"msg": "WTB {{Krol Blade#2244}} for my rogue 40g", "ad": true, "listings": [{"type": "BUY", "name": "krol blade", "price": 400000}], "from": "review 3"}
+{"msg": "WTB {{Black Lotus#13468}} paying good $", "ad": true, "listings": [{"type": "BUY", "name": "black lotus", "price": null}], "from": "review 3"}
+{"msg": "WTS gold ore x20 5g", "ad": true, "listings": [{"type": "SELL", "name": "gold ore", "price": 50000, "qty": 20}], "from": "review 3"}
+{"msg": "selling gold bars 2g each", "ad": true, "listings": [{"type": "SELL", "name": "gold bars", "alt": ["Gold Bar"], "price": 20000, "ptype": "UNIT"}], "from": "review 3"}
+{"msg": "WTB {{Mooncloth#14342}} paying 20g, no rmt pls", "ad": true, "listings": [{"type": "BUY", "name": "mooncloth", "price": 200000}], "from": "review 3"}
+{"msg": "is any enchanter around?", "ad": true, "listings": [{"type": "SERVICE_REQUEST", "profession": "Enchanting", "price": null}], "from": "review 3"}
+{"msg": "are there any blacksmiths online?", "ad": true, "listings": [{"type": "SERVICE_REQUEST", "profession": "Blacksmithing", "price": null}], "from": "review 3"}
+{"msg": "does anyone need an enchant?", "ad": true, "listings": [{"type": "SERVICE_OFFER", "profession": "Enchanting", "price": null}], "from": "review 3"}
+{"msg": "does anyone sell {{Arcanite Bar#12360}}", "ad": true, "listings": [{"type": "BUY", "name": "arcanite bar", "price": null}], "from": "review 3"}
+{"msg": "is there any enchanter that can do crusader? have mats + tip", "ad": true, "listings": [{"type": "SERVICE_REQUEST", "profession": "Enchanting", "price": null, "materials": "CUSTOMER"}], "from": "review 3"}
+{"msg": "does any alchemist have transmute cd? paying 5g", "ad": true, "listings": [{"type": "SERVICE_REQUEST", "profession": "Alchemy", "price": 50000}], "from": "review 3"}
+{"msg": "who needs a port? 1g", "ad": true, "listings": [{"type": "SERVICE_OFFER", "profession": "Portal", "price": 10000}], "from": "review 3"}

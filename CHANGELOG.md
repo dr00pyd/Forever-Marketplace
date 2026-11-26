@@ -1,0 +1,253 @@
+# Changelog
+
+## 0.4.1 (2026-11-26): checking that addons reach each other
+
+Tested offline only.
+
+- **/fm net** shows where the addon can be heard now (guild, group, channel), every other addon it has
+  heard (player, version, by which way, how long ago) and the counts: messages sent, refused by the game,
+  received, rejected; chat lines passed on, left to another addon, received and new, already known.
+- **/fm net ping** asks every addon within reach to answer. Each answer is printed with the player's name,
+  the way it came and the time it took. An answer is proof that messages go both ways on that way; no
+  answer is never dressed up as one.
+- The latest 300 messages between addons are kept in the saved file (time, direction, way, kind, the other
+  player; not the content), so what was sent and what arrived can be checked afterwards.
+
+From 63 more real lines (fifth file of the day): 38 listings, 25 read fully right at first (66 %), 1 false,
+no wrong price. Numbers before the fixes: `tests/results/real-batch7-first-run-2026-11-26.txt`.
+
+- Something to be put on is a service: "WTB mithril spurs application".
+- A bonus on a slot is an enchant: "wtb agi on gloves".
+- "can any mage zap me to IF", "porting me to Darnassus for 1g", "searchin for a tailor".
+- A profession link and being there is an offer: "[Enchanting] in SW at the moment, neck enchants, ...".
+  So is the craft with whose materials and tips: "Premium enchanting for all your needs! ... bring your
+  mats, tips appreciated" ("your needs" was read as a need).
+- An offer that opens with a question: "Locked chests? No problem! Rogue available for lockpicking! ...".
+- "Blacksmith LFW - can craft [A] & [B]" is one listing, not two.
+- "WTB Transmute [Arcanite Bar] 15g" asks for the transmute; the price was put on the bar. Two such lines
+  were in the held-out set; they have been moved to the development set, marked.
+- A price in real money ("WTB Ferrari 10 euro") is never a listing.
+- Not read yet: "LF Lionheart crafter".
+
+## 0.4.0 (2026-11-26): trade chat reaches you when you are not in a city
+
+Tested offline only, with three simulated players. It has not yet run between players in the game.
+
+- **Pass on trade chat** (Settings, on by default). Trade chat only exists in the cities. An addon that
+  reads a trade message there now passes it on to the other addons in its guild, its group and the market
+  channel, so a player far away sees the listing, with the seller, the item link and the price. The details
+  say who passed it on.
+- No circles: a line is passed on only by an addon that heard it in chat itself, never by one that got it
+  from another addon.
+- No duplicates: every addon waits a random moment and stays silent if another addon passed the same line
+  on meanwhile; a receiver drops a line it already knows, whichever way it came. A line somebody repeats
+  in chat is passed on again only after ten minutes.
+- A player who logs in or turns the setting on is sent the newest lines once.
+- Text from another addon is treated as untrusted: only item, recipe and profession links are kept, nothing
+  else can be drawn on the screen, and nobody can be told what they themselves wrote.
+- Addon messages are also sent in the market channel when you are in it, which reaches addon users outside
+  your guild. Whether the game allows that here is not yet known.
+- "Share my own listings" is unchanged and still off by default.
+- From an independent review of the new code before release: a listing heard in chat and the same listing
+  passed on by an addon are one listing whichever came first; the age of a line is stated when it is sent,
+  not when it is queued; a line waiting in a full queue is withdrawn when another addon was first; hellos
+  and own listings are sent before lines being passed on; a part of a line proves nothing until the whole
+  line is there; one player's repeated requests are answered once in five minutes; a dismissed listing
+  does not come back with an old line.
+
+From 82 more real lines (fourth file of the day, after the collection was emptied): 34 clear listings, 29
+read fully right at first (85 %), 1 false. Numbers before the fixes:
+`tests/results/real-batch6-first-run-2026-11-26.txt`.
+
+- Jokes in the form of a trade message are no longer listings: "wts my body for 200g", "Selling my own
+  grandmother for 200g", "wtb my grandmother back". Something called "my ..." that is no known or linked
+  item is not goods; "wts my [Lionheart Helm]" is read as before.
+- Talk about a deal is not a listing: "you sell the items, 1g i buy it from you". This line was in the
+  held-out set and gave a false listing with a price; it has been moved to the development set, marked.
+- Not read yet: "Anone doin 4% for boots as levelling? can pay".
+
+## 0.3.6 (2026-11-26): from 50 more real lines
+
+Third file of the day, from Ironforge and Stormwind: 50 new lines, 28 clear listings. At first 22 were read
+fully right (79 %), 6 were missed, none false, no wrong price. The numbers before the fixes are kept in
+`tests/results/real-batch5-first-run-2026-11-26.txt`.
+
+- A sign that names the class: "MAGE SERVICE - Portals, water, [Enchanting] / [Tailoring] for tips" gives
+  a listing for portals, enchanting and tailoring.
+- "FREE FIERY WEAPON ENCHANT in Stormwind! Bring your own mats (...)": free, also with words between
+  "free" and the craft. The list of materials in brackets is no longer shown as the service.
+- "... lf work" written out is the same as LFW.
+- Not read yet: the water in a mage's sign; "[Enchanting] Available with ..." without any trade word.
+- Test data: the player id inside profession links is removed from the collected lines when they are
+  imported, and from the lines already stored.
+
+## 0.3.5 (2026-11-26): two lines from the chat window
+
+- "FREE ENCHANTS IN STORMWIND! ... Bring your own mats! NO TIPS NEEDED! PST!" is an offer, free of charge.
+  "No tips needed" is no longer read as asking for tips.
+- "LF Encahnter": more misspellings of enchanter.
+
+## 0.3.4 (2026-11-26): from 68 more real lines
+
+Second file from Ironforge: 68 new lines from Trade, General and Yell, 41 clear listings. At first 29 were
+read fully right (71 %), 9 were missed, none false, and one price was wrong. All of that is fixed below; the
+numbers before the fixes are kept in `tests/results/real-batch4-first-run-2026-11-26.txt`.
+
+- A question to anyone is a request when a craft follows: "any gadgetzan summoner", "anyone unlock [box]
+  please", "can someone open ...". Questions that ask for an answer ("can someone tell me ...") are not.
+- An enchant asked for by name or by its bonus: "LF Revelation", "LF +3 Stats on chest".
+- A sign: "<name>'s Enchanting Service! ... bring your mats, tips appreciated", "Blacksmithing services: ...".
+- "LF [Dawn Armor] i have mats" asks for it to be made, not to buy it.
+- "Any free Enchanter?" no longer reads "free" as the price. This was the first wrong price in real data.
+- Not read, on purpose: a message that is only a profession link, and "could do with some low cost
+  enchants".
+
+## 0.3.3 (2026-11-26): from the first evening in Ironforge
+
+What the saved data from the game showed about 0.3.2: a listing was created in the form with a linked
+recipe, posted to General with the addon's own text, and read back as the same listing (one listing, not
+two). 42 new chat lines, 16 of them listings: 13 read fully right at first, none false, no wrong price.
+
+- A bullet character between enchants ("Fiery • Crusader • ...") left half a character in the service
+  text. Bullets, long dashes and curly quotes are now read as ordinary separators, and no text is ever cut
+  in the middle of a character.
+- Accented and non-Latin letters (ä, é, ü, Cyrillic) are kept whole in item and service names. The tests
+  now run with the game's own character rules; before, they ran with this computer's language settings and
+  did not see the difference.
+- "Summon Service to ... 2G per": a service named first and called a service is an offer.
+- "WTB arcanite bar transmute" asks for the transmute, not the bar.
+- "taxi" is understood as a summon.
+- A recipe typed by hand ("Recipe: Transmute Arcanite", "plan arcanite reaper") finds its item.
+- Settings: the lifetime buttons say "120 min"; "120 minutes" ran over the button. The build now checks
+  every button label against the width of its button.
+
+## 0.3.2 (2026-11-26): shift-click to link, in the listing form
+
+Tested offline only.
+
+- With the cursor in a field of the listing form, shift-clicking works as it does everywhere in the game:
+  an item links into the item field; a recipe in the profession window links into "What is offered or
+  wanted" and sets the profession; into the message field the link goes as it is.
+- A linked recipe is kept on the listing: the chat message carries the clickable link, the list shows the
+  recipe's tooltip, and the message reads back as the same recipe.
+- Typing over a linked name drops the link, so a listing never links something it no longer says.
+
+## 0.3.1 (2026-11-26): the rest of the project plan
+
+Tested offline only. `docs/SPEC_COVERAGE.md` lists every section of the plan and its state.
+
+- Filter **Show**: favorite players, players rated 4 stars or more, shared by the owner, read from chat,
+  clear price. Sort by your rating (Player column) and by best match (Item column).
+- Details: price for all of it and per item, when the listing was changed, when the owner's addon last
+  confirmed it, and the market.
+- **Cancel listing**: withdraws a listing to the Archive.
+- Whisper: the game is asked whether the player can be whispered; "offline" and "other faction" are reported.
+- Asking prices: average, latest, and the last seven days with rising, falling or steady.
+- Listings carry `region` and `sync_status`. The hello message carries capabilities.
+- Reputation: how many listings a player has now and how many trades with you.
+- User guide, support text, packaging file for the addon sites.
+- From the third code review: bracketed tags such as "[WTS]", "[BoE]" and "[10g ea]" are no longer taken
+  for item names; remarks about a profession or a skill level are no longer read as offers; "is any
+  enchanter around?" and "does anyone need an enchant?" are read again; "paying good $", "gold ore" and
+  "no rmt" no longer trip the advert filter; "great for rogues" no longer makes a listing a lockpicking
+  service; the cautions in the details come first so they are never cut off; sharing re-announces own
+  listings on a slow timer instead of everybody asking everybody.
+
+## 0.3.0 (2026-11-26): both directions, and what players expect from a board
+
+Tested offline only.
+
+- **Both directions.** A listing becomes a chat message (Post to chat), and a chat message becomes a
+  listing: type or paste a trade message into the form and it is filled in. A test checks that every
+  message the addon writes is read back as the same listing, so a post reaches other players' boards intact.
+- **Save and post to chat** in the form: one step from writing a listing to seeing its message.
+- A name in square brackets is read word for word, with or without a link.
+- **Hide player**: hides everything a player lists (undo on the Reputation tab). Hidden players raise no notices.
+- **Right-click** a listing to open a whisper; **shift-click** to put its item link in chat.
+- Gold selling and adverts for sites are never shown as listings.
+- The list says when reading is paused because the game hides chat from addons (instances, encounters).
+- Swedish and Spanish openers; more verified terms from the language research.
+- Developer mode: a **Wrong reading** button saves a listing's message (without the name) for review.
+- The window remembers the tab and the sort order.
+- Fixed: lower-casing no longer depends on the system's language settings.
+
+## 0.2.3 (2026-11-25)
+
+- "22g/piece" and "per piece" are prices per item.
+- A player stating a skill level ("LVL135 lock picking skill, tip optional") is read as offering that service.
+- A line that opens as a question ("what level skill do I need for ...?") no longer becomes a request.
+
+## 0.2.2 (2026-11-25): from 57 real lines the parser had never seen
+
+First run on those lines found no false listings and no wrong prices, but missed too many real ones
+(recall 70 % on the development part, 86 % on the held-out part). Fixed in general:
+
+- Profession links in the client's language ("[Enchantement]", "[Alchimie: ...]") and French openers
+  ("qq'un pour ...", "y a un ... pour ouvrir [..]").
+- "LF locksmith", and class words next to a lockbox ("voleur", "rogue").
+- A crafter who shows a profession link with material terms or a price, without any WTS/LFW word.
+- "Anyone wants portals?" and "anyone need an enchant?" are offers.
+- "paying for mats" is a term of the deal, not an item called "mats".
+- A cooldown ("arcanite bar CD") is a service.
+- A mention of tips without an amount is never turned into a price, also next to "free".
+
+## 0.2.1 (2026-11-25)
+
+- The General channel is read by default, because players post trade messages there in every large city.
+  It can be turned off in Settings. Existing installations get the new default once.
+
+## 0.2.0 (2026-11-25): own listings, posting, sharing, watches, reputation, price history
+
+Everything in this version is tested offline only. It has not yet run in the game.
+
+- **My Listings**: your own chat posts are found and wait under Pending; create listings in the addon (drag
+  an item or type its name); edit, confirm, renew, duplicate, reserve, pause, mark as sold, delete.
+- **Post to chat**: a generated message you can change, a channel you choose, one click for one message,
+  and a pause between posts.
+- **Market channel**: the optional ForeverMarket chat channel can be joined from Settings and is read.
+- **Sharing** (off by default): listings you create or confirm are announced to addon users in your guild
+  and group. Only the owner can change a listing; deleted listings cannot come back from old messages.
+  The badge shows COMMUNITY only after another addon has been heard.
+- **Watchlist**: watch items, professions and players, with a price limit; a notice on screen with a
+  cooldown; the tab counts new matches.
+- **Reputation**: personal stars, notes and favorites; your own completed trades recorded locally.
+- **Asking prices**: middle value, range, count and age of the prices seen for an item, with a note when a
+  listing is clearly lower or higher than usual.
+- Details panel: text can no longer run over the buttons; all actions for own and other listings.
+- Window: nine tabs, minimum size 980 x 580.
+
+## 0.1.2 (2026-11-25): from the first 39 real trade messages
+
+- "LF rogue for [Iron Lockbox]" and "LF picklock [..]" are lockpicking requests, not requests to buy a box.
+- A side service named next to a profession ("LFW [Enchanting] ... / Ports 50S") is its own listing and
+  takes only the price that stands directly after it.
+- Recipe links such as [Blacksmithing: Lionheart Helm] give the profession and the recipe, once.
+- Portals and summons are titled by their destination. "WTB water" is recognised as goods.
+- Dashes used as bullets and more filler words are kept out of service descriptions.
+
+## 0.1.1 (2026-11-25): after the first look in the game
+
+- Details: the price no longer draws over the first fact line when the title takes two lines.
+- Profession links such as [Enchanting] name the profession and are no longer repeated in the description.
+- A message that names several professions no longer pins its price or its details on each of them: each
+  profession gets a listing, and the original message says the rest.
+- Place names ("in SW") are shown as the place, not as part of the service.
+- The close button works in combat. The ruleset is no longer assumed to be PvE. A whisper is addressed
+  by setting the target directly, so two-word names are not cut.
+
+## 0.1.0 (2026-11-25): first test version
+
+Not yet verified in the game.
+
+- Reads the Trade channel (optionally General, Looking For Group, Say, Yell) and turns trade messages into
+  listings: selling, buying, trading, services offered, services wanted.
+- Trade language in separate dictionary files: intents (English, with German, French and Russian openers),
+  professions, services, payment and material terms, price formats, places, nicknames, common misspellings.
+- Item names typed as plain text are matched against a built-in index of 9 122 tradeable item names.
+- Each field of a listing has its own confidence; unsure listings are hidden unless asked for.
+- Main window: Browse, Selling, Buying, Services, Trading, Settings. Search, filters (type, category,
+  price, age), sortable columns, details with the original message, Whisper, Dismiss.
+- Duplicate handling: duplicate, repost, price change, quantity change and new listing are told apart.
+- Lifetimes: 60 minutes, 15 minutes for portals and summons, adjustable.
+- Minimap button and addon list entry. `/fm`, `/fm test`, `/fm status`.
+- Developer tools, off by default: `/fm collect`, `/fm dev`.

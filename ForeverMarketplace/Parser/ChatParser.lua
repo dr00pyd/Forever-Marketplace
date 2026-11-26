@@ -1,0 +1,891 @@
+-- Forever Marketplace - turns one chat message into zero or more listings.
+-- Pure Lua, no WoW API. Rules above all others:
+--   * a price is never guessed: when it is unclear which item a price belongs to, no item gets it;
+--   * an item id is never guessed: it comes from a link or an exact, unique name match;
+--   * every field carries its own confidence (listing.conf), and the listing's overall confidence is the
+--     lowest of them.
+local _, ns = ...
+local C = ns.C
+local N = ns.Normalizer
+local P = ns.PriceParser
+local Q = ns.QuantityParser
+local I = ns.IntentParser
+local S = ns.ServiceParser
+local It = ns.ItemParser
+local Lang = ns.Lang
+local T = C.TYPE
+
+local Chat = {}
+ns.ChatParser = Chat
+
+-- Is this bracketed text an item name? Not when it is a trade word, a tag, a price, an amount or an advert.
+N.bracketIsName = function(low)
+  if Lang.Terms.BRACKET_TAGS[low] then return false end
+  if low:find("^%d+%.") then return false end                     -- "[2. Trade]"
+  if #I.find(low) > 0 and not low:find("%s") then return false end   -- "[WTS]", "[Selling]"
+  if I.looksLikeGroupOrGuild(low) or I.looksLikeRMT(low) then return false end
+  if #P.find(low) > 0 or #Q.find(low) > 0 then return false end   -- "[10g ea]", "[x20]"
+  if I.hasContact(low) and #low < 12 then return false end        -- "[pst]", "[/w me]"
+  return true
+end
+
+local function linksIn(lower, links)
+  local out = {}
+  for s, idx, e in lower:gmatch("()" .. N.OPEN .. "(%d+)" .. N.CLOSE .. "()") do
+    local rec = links[tonumber(idx)]
+    if rec then out[#out + 1] = { s = s, e = e - 1, link = rec } end
+  end
+  return out
+end
+
+local function isServiceLink(rec)
+  if rec.kind == "enchant" or rec.kind == "spell" or rec.kind == "trade" then return true end
+  if rec.bracket then
+    -- "[Enchanting]" or "[Alchemy: Transmute: Arcanite]" typed without a link
+    local low = N.lower(rec.name)
+    local key, ps, pe = S.findProfession(low)
+    return key ~= nil and ps == 1 and (pe == #low or low:find("^[%a ]+:%s*%S") ~= nil)
+  end
+  return false
+end
+
+-- Keeps only the intents that open a real listing, and gives each a confidence. Weak words ("sell",
+-- "need", "lf") count only when their part of the message holds a link, a price or a profession.
+-- in front of "sell" or "buy" these make it somebody else's doing, or a deal being talked over
+local TALK_SUBJECT = { you = true, u = true, they = true, he = true, she = true, i = true }
+local POSSESSIVE = { my = true, mine = true, his = true, her = true, your = true, ur = true, our = true,
+  their = true }
+
+-- class names that open a sign: "MAGE SERVICE - Portals, ..."
+local SIGN_CLASSES = { mage = true, warlock = true, rogue = true, priest = true, druid = true, hunter = true,
+  paladin = true, shaman = true, warrior = true }
+
+local function resolveIntents(lower, intents)
+  local questionEnd = I.opensAsQuestion(lower)
+  local i = 1
+  while i <= #intents do
+    local it = intents[i]
+    local segEnd = intents[i + 1] and intents[i + 1].s - 1 or #lower
+    local seg = lower:sub(it.e + 1, segEnd)
+    local keep = true
+    it.conf = it.abbr and 1 or (it.strong and 0.9 or 0.7)
+    local before = lower:sub(1, it.s - 1):match("(%a+)%s*$")
+    if it.follow and i > 1 then
+      keep = false                 -- "LF blacksmith who can make [X]": one request, not two
+    elseif not it.strong and not it.abbr and TALK_SUBJECT[before or ""] then
+      keep = false                 -- "you sell the items, 1g i buy it from you": talk about a deal
+    elseif questionEnd and not it.strong and it.s <= questionEnd then
+      keep = false                 -- "what skill do I need for ...?" asks about the game
+    elseif (it.word == "need" or it.word == "needs") and (seg:find("^%s*%d+%s+%a*%s*skill")
+        or seg:find("^%s*%d*%s*skill")) then
+      keep = false                 -- "you need 250 skill for crusader" states a requirement
+    elseif it.type == "LF" then
+      local prof = S.findProfession(seg)
+      local hasLink = seg:find(N.OPEN, 1, true) ~= nil
+      local open = Lang.Intent.OPEN_QUESTION[it.word]
+      -- "can someone tell me what cooking skill gives": asks for an answer, not for a crafter
+      if open and prof then
+        for _, w in ipairs({ "tell", "know", "knows", "explain", "what", "how", "why", "where", "when" }) do
+          if N.findWord(seg, w) then prof = nil end
+        end
+      end
+      if prof then
+        it.type = T.SERVICE_REQUEST
+        it.conf = 0.9
+      elseif hasLink and not open then
+        it.type = T.BUY
+        it.conf = 0.8
+      elseif not hasLink and not open and it.word ~= "need" and it.word ~= "needs" and S.enchantHint(seg) then
+        it.type = T.SERVICE_REQUEST        -- "LF Revelation", "LF +3 stats on chest"
+        it.conf = 0.8
+        it.profHint = "Enchanting"
+      else
+        keep = false
+      end
+    elseif it.type == "OFFER" then
+      -- "anyone wants portals?": the speaker offers it
+      local prof = S.findProfession(seg)
+      local hasLink = seg:find(N.OPEN, 1, true) ~= nil
+      if prof then
+        it.type = T.SERVICE_OFFER
+        it.conf = 0.8
+      elseif hasLink then
+        it.type = T.SELL
+        it.conf = 0.7
+      else
+        keep = false
+      end
+    elseif not it.strong then
+      local hasLink = seg:find(N.OPEN, 1, true) ~= nil
+      local hasPrice = #P.find(seg) > 0 or P.isFree(seg)
+      local prof = S.findProfession(seg)
+      local _, whose = S.takeMaterials(seg)
+      if not (hasLink or hasPrice or prof or whose) then keep = false end
+    end
+    if keep and not Lang.Intent.OPEN_QUESTION[it.word] and not it.word:find("^any") and I.isAsking(lower, it) then
+      -- "anyone selling X?" is a request; "anyone need an enchant?" is an offer
+      local other = { [T.SELL] = T.BUY, [T.BUY] = T.SELL, [T.SERVICE_REQUEST] = T.SERVICE_OFFER }
+      if other[it.type] and (it.type ~= T.SERVICE_REQUEST or it.word == "need" or it.word == "needs") then
+        it.type = other[it.type]
+        it.asking = true
+        it.conf = 0.85
+      end
+    end
+    if keep then
+      i = i + 1
+    else
+      table.remove(intents, i)
+    end
+  end
+  return intents
+end
+
+local function newListing(ltype, ctx)
+  return {
+    type = ltype,
+    negotiable = false,
+    conf = { intent = ctx and ctx.intentConf or 0.5 },
+    flags = {},
+  }
+end
+
+-- price confidence: how sure we are that THIS price belongs to THIS listing
+local function applyPrice(l, price, conf)
+  l.price_copper = price.copper
+  l.price_max = price.max
+  l.price_type = price.ptype
+  if price.negotiable then l.negotiable = true end
+  l.conf.price = conf
+end
+
+-- Facts that hold for the whole segment: where, how to pay, open to offers.
+local function segmentFacts(text, lower)
+  local facts = {}
+  if P.isNegotiable(lower) then facts.negotiable = true end
+  for _, w in ipairs(Lang.Payment.FIRM) do
+    if N.findWord(lower, w) then facts.firm = true end
+  end
+  for method, words in pairs(Lang.Payment.METHODS) do
+    for _, w in ipairs(words) do
+      if N.findWord(lower, w) then facts.payment_method = facts.payment_method or method end
+    end
+  end
+  -- a place: in capitals ("IF"), or after "to", "in", "at", "@"
+  local pos = 1
+  while not facts.location do
+    local s, e = lower:find("[%a']+", pos)
+    if not s then break end
+    local w = lower:sub(s, e)
+    local place = Lang.Locations[w]
+    if place then
+      local ok = true
+      if Lang.LOCATION_NEEDS_CONTEXT[w] then
+        local before = lower:sub(math.max(1, s - 4), s - 1)
+        local written = text:sub(s, e)
+        ok = written == written:upper() or before:find("to%s+$") ~= nil or before:find("in%s+$") ~= nil
+          or before:find("at%s+$") ~= nil or before:find("@%s*$") ~= nil
+        -- the word "if" in capitals at the start of a sentence is still just "if"
+        if ok and w == "if" and lower:find("^%s+%a+%s+%a", e + 1) and not before:find("%a") then ok = false end
+      end
+      if ok then facts.location = place end
+    end
+    pos = e + 1
+  end
+  return facts
+end
+
+local function applyFacts(l, facts)
+  if facts.negotiable and not facts.firm then l.negotiable = true end
+  if facts.firm then l.firm = true; l.negotiable = false end
+  l.payment_method = facts.payment_method
+  l.location = facts.location
+end
+
+-- The listing's overall confidence is its weakest field.
+local function finish(l)
+  local lowest = 1
+  for _, v in pairs(l.conf) do
+    if v < lowest then lowest = v end
+  end
+  if l.flags.price_ambiguous then lowest = math.min(lowest, 0.6) end
+  if lowest < 0.05 then lowest = 0.05 end
+  l.confidence = lowest
+  if l.price_copper and not l.price_type then l.price_type = C.PRICE.UNSPECIFIED end
+  return l
+end
+
+-- ---------------------------------------------------------------------------------------------------
+-- Services
+-- ---------------------------------------------------------------------------------------------------
+-- "LFW [Enchanting] ... / Ports 50S / HQ WATER": a side service (portal, summon, lockpicking, boost) named
+-- next to another profession is its own listing. It takes only what stands directly after it, up to the
+-- next separator, so a price there is its price and nobody else's.
+-- Returns the listings, the text with those parts masked, and the prices that are left.
+local function takeSideServices(text, lower, prices, ltype, ctx)
+  local mentions = S.mentions(lower)
+  local distinct, count = {}, 0
+  for _, m in ipairs(mentions) do
+    if not distinct[m.key] then distinct[m.key] = true; count = count + 1 end
+  end
+  if count < 2 then return {}, lower, prices end
+  local out, seen = {}, {}
+  for i, m in ipairs(mentions) do
+    if S.PURE_SERVICE[m.key] then
+      local stop = mentions[i + 1] and mentions[i + 1].s - 1 or #lower
+      for _, sep in ipairs({ ",", ";", "/", ". ", " - ", " and ", " & ", " + " }) do
+        local cut = lower:find(sep, m.e + 1, true)
+        if cut and cut - 1 < stop then stop = cut - 1 end
+      end
+      local mine, rest = {}, {}
+      for _, p in ipairs(prices) do
+        if p.s > m.e and p.e <= stop then mine[#mine + 1] = p else rest[#rest + 1] = p end
+      end
+      prices = rest
+      if not seen[m.key] then
+        seen[m.key] = true
+        local l = newListing(ltype, ctx)
+        l.profession = m.key
+        l.materials = C.MATS.UNKNOWN
+        l.conf.service = 0.9
+        if #mine == 1 then
+          applyPrice(l, mine[1], 0.9)
+          if l.price_type == C.PRICE.UNSPECIFIED then l.price_type = C.PRICE.FEE end
+        elseif #mine > 1 then
+          l.flags.price_ambiguous = true
+        end
+        local spanLower = lower:sub(m.e + 1, stop):gsub(N.OPEN .. "%d+" .. N.CLOSE, function(ph)
+          return string.rep(N.FILL, #ph)
+        end)
+        local desc = S.describe(text:sub(m.e + 1, stop), spanLower)
+        l.service = desc ~= "" and desc or nil
+        out[#out + 1] = l
+      end
+      lower = N.mask(lower, m.s, stop)
+    end
+  end
+  return out, lower, prices
+end
+
+local function parseService(text, lower, links, ltype, prices, whose, ctx)
+  local offer = ltype == T.SERVICE_OFFER
+  local free = P.isFree(lower)     -- read before professions are masked: "any free enchanter" is no price
+  local side
+  side, lower, prices = takeSideServices(text, lower, prices, ltype, ctx)
+  local l = newListing(ltype, ctx)
+  local profs
+  profs, lower = S.takeProfessions(lower)
+  l.materials = S.materialsFor(whose, offer)
+  if whose == "both" then l.flags.materials_either = true end
+  do
+    local cs, ce = N.findWord(lower, "crafter")
+    if cs then lower = N.mask(lower, cs, ce) end
+  end
+
+  local names = {}
+  local seenProf = {}
+  for _, key in ipairs(profs) do seenProf[key] = true end
+  for _, hit in ipairs(linksIn(lower, links)) do
+    local rec = hit.link
+    local shown = rec.name
+    local lowName = N.lower(shown)
+    local key, ps, pe = S.findProfession(lowName)
+    if key and ps == 1 and pe == #lowName then
+      -- a profession link: "[Enchanting]"
+      if not seenProf[key] then seenProf[key] = true; profs[#profs + 1] = key end
+      shown = nil
+    elseif key and ps == 1 and lowName:find("^[%a ]+:%s*%S") then
+      -- "[Enchanting: Enchant Weapon - Crusader]": the profession, then what is offered
+      if not seenProf[key] then seenProf[key] = true; profs[#profs + 1] = key end
+      shown = shown:gsub("^[%a ]+:%s*", "")
+    end
+    if shown then
+      local dup = false
+      for _, n in ipairs(names) do
+        if n:lower() == shown:lower() then dup = true end   -- "[Lionheart Helm][Blacksmithing: Lionheart Helm]"
+      end
+      if not dup then names[#names + 1] = shown end
+    end
+    if isServiceLink(rec) then
+      l.spell_id = l.spell_id or rec.id
+      l.spell_link = l.spell_link or rec.link
+    else
+      l.item_id = l.item_id or rec.id
+      l.item_link = l.item_link or rec.link
+      l.item_name = l.item_name or rec.name
+    end
+    lower = N.mask(lower, hit.s, hit.e)
+  end
+
+  if #prices == 1 then
+    applyPrice(l, prices[1], 0.9)
+    if l.price_type == C.PRICE.UNSPECIFIED then l.price_type = C.PRICE.FEE end
+  elseif #prices > 1 then
+    l.flags.price_ambiguous = true      -- several amounts and no way to tell which is the fee
+  elseif S.tipsOnly(lower) then
+    l.flags.tips = true
+  elseif free and P.isFree(lower) then
+    l.price_copper = 0
+    l.price_type = C.PRICE.FEE
+    l.conf.price = 0.8
+  end
+
+  local prof = profs[1]
+  if not prof and ctx and ctx.profHint then
+    prof = ctx.profHint
+    l.conf.service = 0.8
+  end
+  l.profession = prof
+  if #profs > 1 then
+    -- Several professions in one breath ("LFW [Enchanting] and [Tailoring] ... 50s"): the message does not
+    -- say which of them the price or the details belong to, so neither is pinned on any one of them.
+    if l.price_copper then
+      l.price_copper, l.price_max, l.price_type, l.conf.price = nil, nil, nil, nil
+      l.flags.price_ambiguous = true
+    end
+    l.flags.several_professions = true
+  end
+
+  local desc = (#profs > 1) and "" or S.describe(text, lower)
+  if #profs > 1 then names = {} end
+  if #names > 0 then
+    desc = table.concat(names, ", ") .. (desc ~= "" and (" " .. desc) or "")
+  end
+  desc = N.cut(desc, C.MAX_NAME_LEN)
+  l.service = desc ~= "" and desc or nil
+  if not prof and not l.service then return side end
+  if not prof and #side > 0 then return side end      -- only leftovers around a side service
+  l.conf.service = prof and 0.9 or 0.5
+
+  local out = { l }
+  for _, s in ipairs(side) do out[#out + 1] = s end
+  -- "LFW BS / LW": the same offer for each profession named
+  for i = 2, #profs do
+    local copy = ns.U and ns.U.copy(l) or nil
+    if not copy then
+      copy = {}
+      for k, v in pairs(l) do copy[k] = v end
+      copy.flags, copy.conf = {}, {}
+      for k, v in pairs(l.flags) do copy.flags[k] = v end
+      for k, v in pairs(l.conf) do copy.conf[k] = v end
+    end
+    copy.profession = profs[i]
+    table.insert(out, i, copy)
+  end
+  return out
+end
+
+-- ---------------------------------------------------------------------------------------------------
+-- Items
+-- ---------------------------------------------------------------------------------------------------
+
+-- Where a trade listing switches from "what I give" to "what I want": "for", "->", "=>", ">".
+local function findTradeSplit(lower)
+  local s, e = N.findWord(lower, "for")
+  local s2, e2 = lower:find("[%-=]*>", 1)
+  if s2 and (not s or s2 < s) then return s2, e2 end
+  return s, e
+end
+
+local function parseItems(text, lower, links, ltype, prices, ctx)
+  local listings = {}
+  local splitAt
+  if ltype == T.TRADE then
+    local ss, se = findTradeSplit(lower)
+    if ss then splitAt = ss; lower = N.mask(lower, ss, se) end
+  else
+    -- "WTS [A] 180g or trade for [B]": what follows is wanted, not offered
+    for _, phrase in ipairs(Lang.Terms.WANTS_IN_RETURN) do
+      local ss, se = N.findWord(lower, phrase)
+      if ss then splitAt = ss; lower = N.mask(lower, ss, se) break end
+    end
+  end
+
+  local qtys = Q.find(lower)
+  for _, q in ipairs(qtys) do lower = N.mask(lower, q.s, q.e) end
+
+  -- Tokens in reading order
+  local tokens = {}
+  for _, hit in ipairs(linksIn(lower, links)) do
+    tokens[#tokens + 1] = { kind = "LINK", s = hit.s, e = hit.e, link = hit.link }
+  end
+  for _, p in ipairs(prices) do
+    if not p.reference then tokens[#tokens + 1] = { kind = "PRICE", s = p.s, e = p.e, price = p } end
+  end
+  for _, q in ipairs(qtys) do tokens[#tokens + 1] = { kind = "QTY", s = q.s, e = q.e, qty = q } end
+  table.sort(tokens, function(a, b) return a.s < b.s end)
+
+  local seq = {}
+  local cursor = 1
+  local function addGap(gs, ge)
+    if ge < gs then return end
+    local chunks = It.splitList(lower, gs, ge)
+    for ci, ch in ipairs(chunks) do
+      if ci > 1 then seq[#seq + 1] = { kind = "SEP" } end
+      if ch.e >= ch.s and lower:sub(ch.s, ch.e):find("[%w\128-\255]") then
+        seq[#seq + 1] = { kind = "TEXT", s = ch.s, e = ch.e }
+      end
+    end
+  end
+  for _, tk in ipairs(tokens) do
+    addGap(cursor, tk.s - 1)
+    seq[#seq + 1] = tk
+    cursor = tk.e + 1
+  end
+  addGap(cursor, #lower)
+
+  -- Walk the tokens
+  local group = {}            -- items waiting for a price
+  local pendingQty            -- a "20x" waiting for its item
+  local pendingPrice          -- a price written before its item
+  local clauseHasItem = false
+  local lastItem
+  local wants = {}            -- what the poster wants in return
+
+  local function closeGroup(price, before)
+    if #group == 0 then
+      if price then pendingPrice = price end
+      return
+    end
+    if price then
+      local base = before and 0.7 or 1
+      if #group == 1 then
+        local explicit = price.ptype ~= C.PRICE.UNSPECIFIED
+        applyPrice(group[1], price, base * (explicit and 1 or 0.9))
+        group[1].tentative = nil
+      elseif price.ptype == C.PRICE.UNIT or price.ptype == C.PRICE.STACK then
+        for _, l in ipairs(group) do applyPrice(l, price, base * 0.9); l.tentative = nil end
+      elseif price.ptype == C.PRICE.TOTAL then
+        -- one price for the whole lot: no single item has that price
+        for _, l in ipairs(group) do
+          l.flags.bundle_price = price.copper
+          l.tentative = nil
+        end
+      else
+        -- one amount after several items and no "each": it is not clear what it is for
+        for _, l in ipairs(group) do
+          l.flags.price_ambiguous = true
+          l.tentative = nil
+        end
+      end
+    end
+    group = {}
+  end
+
+  local function setQty(l, q, conf)
+    l.quantity = q.qty
+    l.conf.quantity = conf
+    if q.stacks then l.flags.quantity_in_stacks = true end
+  end
+
+  local function addItem(l, pos)
+    if splitAt and pos > splitAt then
+      wants[#wants + 1] = l
+      return
+    end
+    if pendingQty then
+      setQty(l, pendingQty, pendingQty.bare and 0.9 or 1)
+      pendingQty = nil
+    end
+    if #listings >= C.MAX_LISTINGS_PER_MESSAGE then return end
+    listings[#listings + 1] = l
+    group[#group + 1] = l
+    lastItem = l
+    clauseHasItem = true
+  end
+
+  local crossed = false
+  for ti, tk in ipairs(seq) do
+    if splitAt and not crossed and tk.s and tk.s > splitAt then
+      crossed = true
+      clauseHasItem = false        -- what follows "for" is a new thing: what is wanted in return
+    end
+    if tk.kind == "TEXT" and seq[ti + 1] and seq[ti + 1].kind == "LINK" then
+      -- words right in front of a link describe it ("boe epics: [Krol Blade]"), they are not an item
+    elseif tk.kind == "LINK" then
+      local rec = tk.link
+      if not isServiceLink(rec) then
+        local l = newListing(ltype, ctx)
+        if rec.bracket then
+          -- a bracketed name without a link: the id only if the name is exactly one known item
+          local id, shown, conf = It.resolve(rec.name)
+          l.item_id = id
+          l.item_name = (conf >= 0.85) and shown or rec.name
+          l.conf.item = id and 0.9 or 0.7
+          l.flags.free_text = true
+          l.flags.known_item = true          -- the brackets say "this is the item": no further proof needed
+        else
+          l.item_id, l.item_link, l.item_name = rec.id, rec.link, rec.name
+          l.conf.item = 1
+        end
+        addItem(l, tk.s)
+      end
+    elseif tk.kind == "TEXT" then
+      if not clauseHasItem then
+        local name, qty = It.cleanName(text:sub(tk.s, tk.e), lower:sub(tk.s, tk.e))
+        if name then
+          local l = newListing(ltype, ctx)
+          local id, shown, conf = It.resolve(name)
+          l.item_id, l.item_name = id, shown
+          l.conf.item = conf
+          l.flags.free_text = true
+          if conf >= 0.8 then l.flags.known_item = true end
+          if not l.flags.known_item and Lang.Terms.KNOWN_GOODS[name:lower()] then
+            l.flags.known_item = true
+            l.conf.item = 0.8
+          end
+          if qty then l.quantity = qty; l.conf.quantity = 0.8 end
+          -- only the first thing after the intent word is taken as an item without proof; later plain
+          -- text must be a known item or be followed by a price ("... 5g, great for alts" is not an item)
+          if #listings > 0 and not l.flags.known_item then l.tentative = true end
+          -- "wts my body for 200g", "selling my own grandmother", "wtb my grandmother back": something
+          -- called "my ..." that is no item the addon knows is a joke or talk, not goods. A linked or
+          -- known item ("wts my [Lionheart Helm]", "wts my arcanite bars") is read as before.
+          local owner = lower:sub(tk.s, tk.e):match("%a+")
+          if l.flags.known_item or not POSSESSIVE[owner or ""] then addItem(l, tk.s) end
+        end
+      end
+    elseif tk.kind == "QTY" then
+      local q = tk.qty
+      if q.style == "suffix" and lastItem and clauseHasItem then
+        setQty(lastItem, q, 1)
+      else
+        pendingQty = q
+      end
+    elseif tk.kind == "PRICE" then
+      if not (splitAt and tk.s > splitAt) then
+        closeGroup(tk.price)
+        clauseHasItem = false
+      end
+    elseif tk.kind == "SEP" then
+      clauseHasItem = false
+    end
+  end
+  -- a "20x" after the last item ("[Bar] 20x")
+  if pendingQty and lastItem and not lastItem.quantity then setQty(lastItem, pendingQty, 0.9) end
+  -- a price written before the items ("WTS 5g each: [A] [B]")
+  if pendingPrice and #group > 0 then
+    local noneHasPrice = true
+    for _, l in ipairs(listings) do if l.price_copper then noneHasPrice = false end end
+    if noneHasPrice and #listings == #group then closeGroup(pendingPrice, true) end
+  end
+
+  local out = {}
+  for _, l in ipairs(listings) do
+    -- unknown plain words after "selling"/"buying" with no price, amount or call to whisper are usually
+    -- conversation
+    if l.flags.free_text and not l.flags.known_item and not l.price_copper and not l.quantity
+        and not l.flags.price_ambiguous and not l.flags.bundle_price and not ctx.contact then
+      if ctx.abbr or ctx.opensMessage then
+        -- "WTS somethingunknown" with nothing else: possibly an item we do not know, possibly a joke
+        -- ("wtb a life"). Kept, but marked as unsure.
+        l.conf.item = 0.4
+        l.flags.unproven = true
+      else
+        l.tentative = true
+      end
+    end
+    if not l.tentative then
+      if #wants > 0 then
+        local names = {}
+        for _, w in ipairs(wants) do names[#names + 1] = w.item_name end
+        l.want_name = table.concat(names, ", ")
+        l.want_item_id = wants[1].item_id
+        l.want_item_link = wants[1].item_link
+      end
+      out[#out + 1] = l
+    end
+  end
+  return out
+end
+
+-- ---------------------------------------------------------------------------------------------------
+-- One segment of a message (from one intent word to the next)
+-- ---------------------------------------------------------------------------------------------------
+local function parseSegment(text, lower, links, ltype, ctx)
+  local rawLower = lower
+  local facts = segmentFacts(text, lower)
+  local prices = P.find(lower)
+  for _, p in ipairs(prices) do lower = N.mask(lower, p.s, p.e) end
+  local asking = {}
+  for _, p in ipairs(prices) do
+    if not p.reference then asking[#asking + 1] = p end
+  end
+
+  local whose
+  lower, whose = S.takeMaterials(lower)
+
+  local hits = linksIn(lower, links)
+  local itemLinks, serviceLinks = 0, 0
+  for _, h in ipairs(hits) do
+    if isServiceLink(h.link) then serviceLinks = serviceLinks + 1 else itemLinks = itemLinks + 1 end
+  end
+  local prof, _, _, crafterWord = S.findProfession(lower)
+
+  local asService = false
+  if ltype == T.SERVICE_OFFER or ltype == T.SERVICE_REQUEST then
+    asService = true
+  elseif ltype == T.SELL or ltype == T.BUY then
+    if serviceLinks > 0 and itemLinks == 0 then
+      asService = true
+    elseif prof and crafterWord and ltype == T.BUY then
+      asService = true                     -- "WTB enchanter for ...": a person, so a service
+    elseif prof and itemLinks == 0 and not It.hasItemWord(lower) then
+      asService = true
+    elseif prof and S.PURE_SERVICE[prof] and not It.hasItemWord(lower) then
+      asService = true
+    elseif prof and (rawLower:find("%f[%a]cd%f[%A]") or N.findWord(rawLower, "cooldown")) then
+      asService = true                     -- "WTB arcanite transmute CD": the cooldown, not an item
+    elseif ltype == T.BUY and N.findWord(lower, "crafter") then
+      asService = true                     -- "ISO [Hide of the Wild] crafter"
+    elseif ltype == T.BUY and whose == "mine" and itemLinks > 0 then
+      asService = true                     -- "LF [Dawn Armor] i have mats": wants it made, not to buy it
+    elseif prof == "Alchemy" and ltype == T.BUY and not N.findWord(rawLower, "recipe")
+        and (N.findWord(rawLower, "transmute") or N.findWord(rawLower, "xmute")
+          or N.findWord(rawLower, "transmutes") or N.findWord(rawLower, "xmutes")) then
+      asService = true                     -- "WTB arcanite bar transmute", "WTB Transmute [Arcanite Bar] 15g":
+                                           -- the transmute, not the bar
+    elseif ltype == T.BUY and itemLinks == 0 and not prof and S.enchantHint(rawLower) then
+      asService = true                     -- "wtb agi on gloves": an enchant, not goods
+      ctx.profHint = ctx.profHint or "Enchanting"
+    elseif ltype == T.BUY and itemLinks == 0 and not prof
+        and (N.findWord(rawLower, "application") or N.findWord(rawLower, "applied"))
+        and (rawLower:find("spurs", 1, true) or rawLower:find("shield spike", 1, true)
+          or rawLower:find("counterweight", 1, true)) then
+      asService = true                     -- "WTB mithril spurs application": to have them put on
+      ctx.profHint = ctx.profHint or "Blacksmithing"
+    end
+    if asService then ltype = (ltype == T.SELL) and T.SERVICE_OFFER or T.SERVICE_REQUEST end
+  end
+
+  local out
+  if asService then
+    if #asking > 1 then
+      -- "portals 2g, summons 3g" / "crusader 10g, fiery 5g": one service per list entry
+      local lastProf
+      out = {}
+      for _, ch in ipairs(It.splitList(rawLower, 1, #rawLower)) do
+        local cText, cLower = text:sub(ch.s, ch.e), rawLower:sub(ch.s, ch.e)
+        if cLower:find("[%w\128-\255]") then
+          local cPrices, cAsking = P.find(cLower), {}
+          for _, p in ipairs(cPrices) do
+            cLower = N.mask(cLower, p.s, p.e)
+            if not p.reference then cAsking[#cAsking + 1] = p end
+          end
+          cLower = S.takeMaterials(cLower)
+          for _, l in ipairs(parseService(cText, cLower, links, ltype, cAsking, whose, ctx)) do
+            if l.profession then
+              lastProf = l.profession
+            elseif lastProf then
+              l.profession = lastProf
+              l.conf.service = 0.8
+            end
+            if l.price_copper or l.flags.tips then out[#out + 1] = l end
+          end
+        end
+      end
+      if #out == 0 then out = nil end
+    end
+    out = out or parseService(text, lower, links, ltype, asking, whose, ctx)
+  else
+    out = parseItems(text, lower, links, ltype, prices, ctx)
+  end
+  for _, l in ipairs(out) do applyFacts(l, facts) end
+  return out
+end
+
+-- ---------------------------------------------------------------------------------------------------
+-- Public entry point
+-- ---------------------------------------------------------------------------------------------------
+
+-- Returns { isAd = bool, listings = { ... }, reason = string, tradeLike = bool }.
+--   tradeLike: the message has a trade word or a price, whether or not it could be read. The developer
+--   mode uses it to collect messages the parser could not read in full.
+function Chat.parse(raw)
+  local text, lower, links = N.normalize(raw)
+  local result = { isAd = false, listings = {}, reason = "empty", tradeLike = false }
+  if lower == "" then return result end
+
+  -- "for all your needs" is a slogan, not a need
+  if lower:find("needs", 1, true) then
+    for _, phrase in ipairs({ "all your needs", "your needs", "ur needs" }) do
+      local s, e = N.findWord(lower, phrase)
+      if s then lower = N.mask(lower, s, e) end
+    end
+  end
+  -- a price in real money is a joke or something the addon has no business listing
+  if lower:find("\226\130\172", 1, true)
+      or ((lower:find("eur", 1, true) or lower:find("usd", 1, true) or lower:find("dollar", 1, true))
+        and (lower:find("%d%s*euros?%f[%A]") or lower:find("%d%s*eur%f[%A]") or lower:find("%d%s*usd%f[%A]")
+          or lower:find("%d%s*dollars?%f[%A]"))) then
+    result.reason = "real_money"
+    return result
+  end
+  local found = I.find(lower)
+  result.tradeLike = #found > 0
+  if I.isRetracted(lower) then result.reason = "retracted" return result end
+  local advert = I.looksLikeRMT(lower)
+  local linkNames = {}
+  for i, rec in ipairs(links) do
+    linkNames[i] = N.lower(rec.name)
+    if rec.bracket and I.looksLikeRMT(linkNames[i]) then advert = true end
+  end
+  if advert then
+    result.tradeLike = false
+    result.reason = "rmt"
+    return result
+  end
+  S.linkNames = linkNames
+  local intents = resolveIntents(lower, found)
+
+  if #intents == 0 then
+    if I.looksLikeGroupOrGuild(lower) then result.reason = "group_or_guild" return result end
+    -- "[Item] 50g pst": a link, a price and a call to get in touch
+    local prices = P.find(lower)
+    local hits = linksIn(lower, links)
+    if #prices > 0 and #hits > 0 then result.tradeLike = true end
+    local serviceLink = false
+    for _, h in ipairs(hits) do
+      local low = N.lower(h.link.name)
+      local key, ps = S.findProfession(low)
+      if isServiceLink(h.link) and key and ps == 1 then serviceLink = true end
+    end
+    local _, whose = S.takeMaterials(lower)
+    -- a profession named at the very start, in front of linked items, counts the same: the profession link
+    -- itself is often one the game gives no number for ("[Tribal Leatherworking][Hide of the Wild] ...")
+    local _, profAt = S.findProfession(lower)
+    if not serviceLink and #hits > 0 and profAt and profAt <= 2 then serviceLink = true end
+    -- words that make the line a remark about something that happened, not an offer
+    -- ("tips are welcome" is a term of the deal, not such a remark)
+    local remarkText = lower:gsub("tips?%s+are%f[%A]", "tips"):gsub("tips?%s+is%f[%A]", "tips")
+    local remark = false
+    for _, w in ipairs({ "is", "are", "was", "were", "got", "took", "wants", "thanks", "thx", "ty", "lol", "gz",
+        "grats", "getting", "gone", "finally", "hit", "need", "needed", "required", "gives", "looking for",
+        "guild", "raid" }) do
+      if N.findWord(remarkText, w) then remark = true break end
+    end
+    -- "LVL135 lock picking skill, tip optional": a player stating a skill level together with a term of
+    -- the deal (tips, a price, materials, "will open") is offering that skill
+    local statedSkill = false
+    if profAt and N.findWord(lower, "skill")
+        and (lower:find("%f[%a]lvl%s*%d+") or lower:find("%f[%a]level%s*%d+") or lower:find("%d+%s*skill")
+          or lower:find("skill%s*%d+"))
+        and (S.tipsOnly(lower) or whose or #prices > 0 or I.hasContact(lower) or N.findWord(lower, "will open")
+          or N.findWord(lower, "can open")) then
+      statedSkill = true
+    end
+    -- "Summon Service to (...) 2G per": a service that is never an item, named first and called a service,
+    -- with a term of the deal
+    local namedService = false
+    if profAt and profAt <= 2 and S.PURE_SERVICE[S.findProfession(lower)]
+        and (N.findWord(lower, "service") or N.findWord(lower, "services"))
+        and (#prices > 0 or S.tipsOnly(lower) or I.hasContact(lower)) then
+      namedService = true
+    end
+    -- "<name>'s Enchanting Service! ... bring your mats, tips appreciated", "Blacksmithing services: ...":
+    -- the craft followed directly by "service(s)", with a term of the deal
+    if not namedService and (#prices > 0 or S.tipsOnly(lower) or whose) then
+      for _, m in ipairs(S.mentions(lower)) do
+        if lower:find("^%s+services?%f[%A]", m.e + 1) then namedService = true end
+      end
+    end
+    -- "MAGE SERVICE - Portals, water, [Enchanting] / [Tailoring] for tips": a sign that opens the message,
+    -- with a craft named after it and a term of the deal
+    local signWord = lower:match("^%s*(%a+) services?%f[%A]")
+    if not namedService and profAt and signWord and (SIGN_CLASSES[signWord] or S.findProfession(signWord))
+        and (#prices > 0 or S.tipsOnly(lower) or whose) then
+      namedService = true
+    end
+    -- "FREE ENCHANTS IN STORMWIND! ... bring your own mats! PST!": opens with "free" and the craft, and
+    -- says how the deal goes
+    -- ("no tips needed" there is part of the offer, not a remark)
+    -- (with words between "free" and the craft, "FREE FIERY WEAPON ENCHANT", only when the materials
+    -- are spoken of)
+    local freeOffer = profAt and lower:find("^%s*free%s") and P.isFree(lower)
+      and ((profAt <= 8 and (whose or I.hasContact(lower))) or (profAt <= 30 and whose))
+      and not N.findWord(lower, "guild") and not N.findWord(lower, "raid")
+    -- "[Enchanting] in SW at the moment, neck enchants, ...": the profession link first, and being there.
+    -- "Locked chests? No problem! Rogue available for lockpicking! ... whisper me, tips welcome": the
+    -- craft, being available, how to get in touch and a term of the deal.
+    local there = N.findWord(lower, "available") or N.findWord(lower, "at the moment") or N.findWord(lower, "atm")
+    -- (a profession link the game gives no number for stands in the text as the profession's name)
+    local availableOffer = there and profAt
+      and (profAt <= 3 or (I.hasContact(lower) and (S.tipsOnly(lower) or #prices > 0 or whose)))
+      and not N.findWord(lower, "guild") and not N.findWord(lower, "raid") and not N.findWord(lower, "not")
+      and not lower:find("^%s*no%s") and not lower:find("^%s*any")
+    -- "Premium enchanting ... Just bring your mats, tips are greatly appreciated. Take a look [Enchanting]":
+    -- the craft, whose materials, and what it costs
+    local termsOffer = profAt and whose and (S.tipsOnly(lower) or #prices > 0)
+    if (freeOffer or availableOffer or not remark) and (statedSkill or namedService or freeOffer or availableOffer
+          or termsOffer or (serviceLink and (#prices > 0 or whose)))
+        and (availableOffer or not lower:find("?", 1, true)) then
+      -- "[Tribal Leatherworking][Hide of the Wild] Your mats": a crafter showing what they make
+      result.tradeLike = true
+      local ctx = { abbr = true, contact = true, intentConf = 0.6 }
+      for _, l in ipairs(parseSegment(text, lower, links, T.SERVICE_OFFER, ctx)) do
+        l.flags.no_intent_word = true
+        result.listings[#result.listings + 1] = finish(l)
+      end
+      result.isAd = #result.listings > 0
+      result.reason = result.isAd and "implied_offer" or "nothing_parsed"
+      return result
+    end
+    if #prices > 0 and #hits > 0 and I.hasContact(lower) then
+      local ctx = { abbr = true, contact = true, intentConf = 0.5 }
+      for _, l in ipairs(parseSegment(text, lower, links, T.SELL, ctx)) do
+        l.flags.no_intent_word = true
+        result.listings[#result.listings + 1] = finish(l)
+      end
+      result.isAd = #result.listings > 0
+      result.reason = result.isAd and "implied_sell" or "nothing_parsed"
+      return result
+    end
+    result.reason = "no_intent"
+    return result
+  end
+
+  local contact = I.hasContact(lower)
+  for idx, it in ipairs(intents) do
+    local a = (idx == 1) and 1 or it.s
+    local b = intents[idx + 1] and intents[idx + 1].s - 1 or #lower
+    local segText, segLower = text:sub(a, b), lower:sub(a, b)
+    segLower = N.mask(segLower, it.s - a + 1, it.e - a + 1)
+    local ctx = { abbr = it.abbr or it.asking, contact = contact, opensMessage = (idx == 1 and it.s <= 2),
+      intentConf = it.conf, profHint = it.profHint }
+    for _, l in ipairs(parseSegment(segText, segLower, links, it.type, ctx)) do
+      if #result.listings < C.MAX_LISTINGS_PER_MESSAGE then
+        result.listings[#result.listings + 1] = finish(l)
+      end
+    end
+  end
+
+  -- "Blacksmith LFW - can craft [A] & [B]": the same craft named twice is one listing
+  local firstOf, kept = {}, {}
+  for _, l in ipairs(result.listings) do
+    local key = (l.type == T.SERVICE_OFFER or l.type == T.SERVICE_REQUEST) and l.profession and not l.item_name
+      and (l.type .. "|" .. l.profession)
+    local first = key and firstOf[key]
+    if first and not l.price_copper then
+      if l.service and l.service ~= first.service then
+        first.service = N.cut(first.service and (first.service .. ", " .. l.service) or l.service, C.MAX_NAME_LEN)
+      end
+      if (first.materials or C.MATS.UNKNOWN) == C.MATS.UNKNOWN then first.materials = l.materials end
+    else
+      if key and not first then firstOf[key] = l end
+      kept[#kept + 1] = l
+    end
+  end
+  result.listings = kept
+  result.isAd = #result.listings > 0
+  result.reason = result.isAd and "ok" or "nothing_parsed"
+  return result
+end
+
+-- True when a parsed message deserves a second look by a developer: it looked like trade but gave no
+-- listing, or a listing came out with a field the parser was not sure of.
+function Chat.needsReview(result)
+  if not result.isAd then return result.tradeLike end
+  for _, l in ipairs(result.listings) do
+    if l.confidence < 0.7 or l.flags.price_ambiguous then return true end
+  end
+  return false
+end

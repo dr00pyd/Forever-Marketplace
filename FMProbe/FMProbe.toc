@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: FMProbe (Forever Marketplace development tool)
+## Notes: Checks which game functions and frame templates exist in WoW Forever. Development only.
+## Author: WoW4Ever
+## Version: 0.1.0
+## SavedVariables: FMProbeDB
+
+FMProbe.lua

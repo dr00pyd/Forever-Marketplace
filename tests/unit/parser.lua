@@ -1,0 +1,247 @@
+-- Parser behaviour that the corpora do not pin down field by field: confidence, context, never guessing.
+local T = {}
+local link = FM.link
+
+local function parse(text)
+  local ns = FM.ns or FM.load()
+  return ns.ChatParser.parse(text), ns
+end
+
+local function one(text)
+  local r = parse(text)
+  FM.eq(#r.listings, 1, "one listing from: " .. text)
+  return r.listings[1]
+end
+
+function T.every_field_has_its_own_confidence()
+  local l = one("WTS 20x " .. link(12359, "Thorium Bar") .. " 12g/stack")
+  FM.eq(l.conf.intent, 1, "intent")
+  FM.eq(l.conf.item, 1, "item from a link")
+  FM.eq(l.conf.price, 1, "price with a stated type")
+  FM.eq(l.conf.quantity, 1, "quantity")
+  FM.eq(l.confidence, 1, "overall = the weakest field")
+  local t = one("selling thorium bars 12g")
+  FM.eq(t.conf.intent, 0.9, "a plain word is a little less sure than an abbreviation")
+  FM.eq(t.conf.item, 0.9, "name found in the item index")
+  FM.eq(t.conf.price, 0.9, "price without a stated type")
+  FM.eq(t.confidence, 0.9, "overall")
+  local s = one("LFW Enchanting Crusader your mats + 10g")
+  FM.eq(s.conf.service, 0.9, "service")
+  FM.ok(s.conf.item == nil, "no item confidence when there is no item")
+end
+
+function T.item_id_only_from_a_link_or_an_exact_unique_name()
+  FM.eq(one("WTS runecloth bag 5g").item_id, 14046, "exact name")
+  FM.eq(one("WTS runecloth bags 5g").item_id, 14046, "plural of an exact name")
+  FM.eq(one("WTS lotus 90g").item_id, 13468, "a nickname that means one item")
+  local unknown = one("WTS runcloth bagg 5g")
+  FM.eq(unknown.item_id, nil, "a misspelt name gets no id")
+  FM.eq(unknown.item_name, "runcloth bagg", "and keeps the words as written")
+  FM.eq(one("WTS arcanite 40g").item_id, nil, "an ambiguous nickname gets no id")
+  FM.eq(one("WTS " .. link(999999, "Runecloth Bag") .. " 5g").item_id, 999999, "a link always wins over the index")
+end
+
+function T.a_price_is_never_guessed()
+  FM.eq(one("WTS " .. link(1, "A") .. " 5").price_copper, nil, "a bare number")
+  FM.eq(one("WTS " .. link(1, "A") .. " 15 each").price_copper, nil, "a bare number with 'each'")
+  local r = parse("WTS " .. link(1, "A") .. " " .. link(2, "B") .. " 10g")
+  FM.eq(r.listings[1].price_copper, nil, "one price after two items")
+  FM.eq(r.listings[2].price_copper, nil, "one price after two items")
+  FM.ok(r.listings[1].flags.price_ambiguous, "flagged")
+  FM.ok(r.listings[1].confidence <= 0.6, "and marked unsure")
+  local both = parse("WTS " .. link(1, "A") .. " and " .. link(2, "B") .. " 500g for both")
+  FM.eq(both.listings[1].price_copper, nil, "a bundle price is no single item's price")
+  FM.eq(both.listings[1].flags.bundle_price, 5000000, "but it is kept as the bundle price")
+end
+
+function T.comparison_prices_are_not_the_asking_price()
+  FM.eq(one("WTS " .. link(1, "A") .. " 38g (ah is 42g)").price_copper, 380000, "ah is")
+  FM.eq(one("WTS " .. link(1, "A") .. " 5g each, cheaper than AH (6g)").price_copper, 50000, "AH in brackets")
+  FM.eq(one("WTS " .. link(1, "A") .. " 250g, paid 300g for it").price_copper, 2500000, "paid")
+  FM.eq(one("WTS " .. link(1, "A") .. " paid 300g for it").price_copper, nil, "only a past price: no asking price")
+end
+
+function T.context_place_payment_and_terms()
+  FM.eq(one("WTS port to IF 1g").location, "Ironforge", "destination")
+  FM.eq(one("WTS " .. link(1, "A") .. " 5g, in SW").location, "Stormwind", "where")
+  FM.eq(one("WTS " .. link(1, "A") .. " 5g if you want it").location, nil, "'if' is not Ironforge")
+  FM.eq(one("WTB " .. link(1, "A") .. " 5g each, cod ok").payment_method, "COD", "payment")
+  FM.eq(one("WTS " .. link(1, "A") .. " 250g firm").firm, true, "firm")
+  FM.eq(one("WTS " .. link(1, "A") .. " 250g obo").negotiable, true, "negotiable")
+  local either = one("LFW enchanting, your mats or mine, 5g")
+  FM.eq(either.materials, "UNKNOWN", "either side can bring the materials: not one or the other")
+  FM.ok(either.flags.materials_either, "flagged")
+end
+
+function T.short_abbreviations_match_whole_words_only()
+  FM.eq(parse("the mobs in WPL hit hard").isAd, false, "'bs' inside 'mobs'")
+  FM.eq(parse("WTS length of rope 5g").listings[1].profession, nil, "'eng' inside 'length'")
+  FM.eq(one("WTS " .. link(1, "Wtsamulet") .. " 5g").type, "SELL", "one intent, not two")
+  FM.eq(parse("lfg brd").isAd, false, "'lf' inside 'lfg'")
+  FM.eq(parse("newts are weird").isAd, false, "'wts' inside a word")
+end
+
+function T.typing_slips_are_corrected_before_reading()
+  FM.eq(one("sellin " .. link(1, "A") .. " 5g eahc").price_type, "UNIT", "sellin / eahc")
+  FM.eq(one("LF enchnater for crusader, have matts").profession, "Enchanting", "enchnater")
+  FM.eq(one("WTS sumon to BRM 2g").profession, "Summon", "sumon")
+end
+
+function T.other_languages_open_a_listing()
+  FM.eq(one("VK " .. link(1, "A") .. " 5g").type, "SELL", "German: VK")
+  FM.eq(one("Verkaufe " .. link(1, "A") .. " 5g").type, "SELL", "German: Verkaufe")
+  FM.eq(one("Kaufe " .. link(1, "A") .. " 5g").type, "BUY", "German: Kaufe")
+  FM.eq(one("vends " .. link(1, "A") .. " 5g").type, "SELL", "French: vends")
+  FM.eq(one("suche " .. link(1, "A")).type, "BUY", "German: suche + item")
+end
+
+function T.stk_does_not_decide_the_price_type()
+  FM.eq(one("WTS " .. link(1, "A") .. " 5g/stk").price_type, "UNSPECIFIED", "stack or Stueck: not decided")
+  FM.eq(one("WTS " .. link(1, "A") .. " 5g/stack").price_type, "STACK", "stack")
+end
+
+function T.review_flag_marks_what_a_developer_should_look_at()
+  local r, ns = parse("wts 5g 6g 7g what is this")
+  FM.eq(ns.ChatParser.needsReview(r), true, "trade word but nothing readable")
+  FM.eq(ns.ChatParser.needsReview(parse("hello everyone")), false, "ordinary chat")
+  FM.eq(ns.ChatParser.needsReview(parse("WTS " .. link(1, "A") .. " 5g each")), false, "a clear listing")
+  FM.eq(ns.ChatParser.needsReview(parse("WTS " .. link(1, "A") .. " " .. link(2, "B") .. " 10g")), true, "unclear price")
+end
+
+-- every byte sequence the parser returns must be whole UTF-8 characters
+local function wholeUtf8(s)
+  local i = 1
+  while i <= #s do
+    local b = s:byte(i)
+    local n = (b < 128 and 1) or (b >= 240 and 4) or (b >= 224 and 3) or (b >= 192 and 2) or 0
+    if n == 0 then return false end
+    for k = 1, n - 1 do
+      local c = s:byte(i + k)
+      if not c or c < 128 or c >= 192 then return false end
+    end
+    i = i + n
+  end
+  return true
+end
+
+function T.bullets_and_accented_letters_stay_whole()
+  -- seen in the game 2026-11-26: bullets between enchants left half a character in the service text
+  local l = one("LFW - Enchanting. Fiery wep \226\128\162 Revelation, etc \226\128\162 8% Speed \226\128\162 Lotus Claw \226\128\162 9 Agi Wrist \226\128\162 16SP Wrist \226\128\162 15 Str Gloves \226\128\162 Your mats, tips appreciated.")
+  FM.eq(l.profession, "Enchanting", "profession")
+  FM.eq(wholeUtf8(l.service or ""), true, "service text is whole characters")
+  FM.eq((l.service or ""):find("[\128-\255]"), nil, "no bullet bytes left in the service text")
+  FM.eq(one("s\195\164ljer j\195\164rnmalm 2g").item_name, "j\195\164rnmalm", "Swedish letters kept")
+  FM.eq(one("WTS [\208\167\208\181\209\128\208\189\209\139\208\185 \208\187\208\190\209\130\208\190\209\129] 50g").price_copper,
+    500000, "a name without any ASCII letter is still a name")
+  local long = one("LFW Enchanting " .. string.rep("\195\164\195\182", 60))
+  FM.eq(wholeUtf8(long.service or ""), true, "a long accented text is cut between characters")
+end
+
+function T.a_named_service_and_a_wanted_transmute()
+  local l = one("Summon Service to (Desolace-Tanaris-Moonglade) 2G per")
+  FM.eq(l.type, "SERVICE_OFFER", "service named first")
+  FM.eq(l.profession, "Summon", "summon")
+  FM.eq(l.price_copper, 20000, "2g")
+  FM.eq(parse("summon service is down again").isAd, false, "a remark is not an offer")
+  FM.eq(parse("portal to SW pls 2g").isAd, false, "no service word: not read as an offer")
+  FM.eq(one("WTB arcanite bar transmute").type, "SERVICE_REQUEST", "the transmute is wanted, not the bar")
+  FM.eq(one("WTB arcanite bar transmute").profession, "Alchemy", "alchemy")
+  FM.eq(one("WTB recipe: transmute arcanite").type, "BUY", "the recipe is an item")
+end
+
+-- from the real lines of 2026-11-26 (batch 4), with the counter-examples that must stay unread
+function T.questions_to_anyone_and_enchants_by_name()
+  FM.eq(one("any gadgetzan summoner").profession, "Summon", "any ... summoner")
+  FM.eq(one("anyone unlock " .. link(1, "Iron Lockbox") .. " please").profession, "Lockpicking", "anyone unlock")
+  FM.eq(parse("anyone seen the new patch notes").isAd, false, "a question to anyone, nothing to trade")
+  FM.eq(parse("can someone tell me what level 30 cooking skill gives").isAd, false, "asks for an answer")
+  FM.eq(parse("anyone know where the enchanting trainer is").isAd, false, "asks for an answer")
+  FM.eq(one("LF Revelation").profession, "Enchanting", "an enchant by its name")
+  FM.eq(one("LF +3 Stats on chest").profession, "Enchanting", "a bonus and its slot")
+  FM.eq(parse("LF crusader strike trainer").isAd, false, "not the enchant")
+  FM.eq(parse("need recovery time").isAd, false, "not the enchant")
+  FM.eq(parse("LF 2 more for strat +5 on chest lol").isAd, false, "a group search")
+end
+
+function T.service_signs_crafting_wishes_and_free_crafters()
+  local l = one("Testchar Testson's Enchanting Service! All necklace enchants available. Bring your mats, tips appreciated. Whisper me!")
+  FM.eq(l.type, "SERVICE_OFFER", "a sign: the craft, then Service")
+  FM.eq(l.materials, "CUSTOMER", "bring your mats")
+  FM.eq(one("Blacksmithing services: Arcanite Rod, Iron Counterweight! Tips welcome.").profession, "Blacksmithing", "services:")
+  FM.eq(parse("the enchanting service here is terrible").isAd, false, "a remark without a term of the deal")
+  FM.eq(one("LF " .. link(1, "Dawn Armor") .. " i have mats").type, "SERVICE_REQUEST", "wants it made")
+  FM.eq(one("LF " .. link(1, "Dawn Armor")).type, "BUY", "without the materials it is a buy request")
+  FM.eq(one("Any free Enchanter plz ?").price_copper, nil, "free describes the person")
+  FM.eq(one("LFW enchanting, free with your mats").price_copper, 0, "free as the price")
+end
+
+function T.a_typed_recipe_name_finds_its_item()
+  FM.eq(one("WTS Recipe: Transmute Arcanite 50g").item_id, 12958, "colon typed")
+  FM.eq(one("WTS plan arcanite reaper").item_id, 12838, "no colon, singular")
+  FM.eq(one("WTS recipe for something unknown 5g").item_id, nil, "an unknown name gets no id")
+end
+
+-- from the real lines of 2026-11-26 (batch 5), with the counter-examples that must stay unread
+function T.class_signs_free_enchants_and_lf_work()
+  local sign = parse("MAGE SERVICE - Portals, 55 LVL water, [Enchanting] /[Tailoring] for tips")
+  FM.eq(#sign.listings, 3, "a class sign: portal, enchanting, tailoring")
+  FM.eq(sign.listings[1].type, "SERVICE_OFFER", "a sign is an offer")
+  FM.eq(parse("customer service here sucks, enchanting for tips my ass").isAd, false, "not a sign")
+  local free = one("FREE FIERY WEAPON ENCHANT in Stormwind! Bring your own mats (2x Small Radiant Shard"
+    .. " + 1x Essence of Fire). NO TIPS NEEDED! PST!")
+  FM.eq(free.profession, "Enchanting", "free, words before the craft")
+  FM.eq(free.price_copper, 0, "free")
+  FM.eq(free.service, "FIERY WEAPON", "the list of materials is not the service")
+  FM.eq(parse("free fiery weapon enchant drops from the event, pst if you know more").isAd, false,
+    "no word about materials")
+  FM.eq(parse("wts my body for 200g").isAd, false, "a joke: my ...")
+  FM.eq(parse("Selling my own grandmother for 200g").isAd, false, "a joke: my own ...")
+  FM.eq(parse("wtb my grandmother back").isAd, false, "a joke: my ... back")
+  FM.eq(parse("you sell the items, 1g i buy it from you").isAd, false, "talk about a deal")
+  FM.eq(one("selling " .. link(2589, "Linen Cloth") .. " 1g, you buy 20 you get a discount").item_id, 2589,
+    "a real offer with talk after it")
+  FM.eq(one("wts my " .. link(12640, "Lionheart Helm") .. " 400g").item_id, 12640, "a linked item of mine is goods")
+  FM.eq(one("wts my arcanite bar 30g").price_copper, 300000, "a known item of mine is goods")
+  local work = one("Armorsmith able to make [Blacksmithing: Lionheart Helm] lf work")
+  FM.eq(work.type, "SERVICE_OFFER", "lf work written out")
+  FM.eq(work.profession, "Blacksmithing", "lf work written out")
+end
+
+-- from the real lines of 2026-11-26 (batch 7), with the counter-examples that must stay unread
+function T.put_on_bonuses_being_there_and_real_money()
+  local spurs = one("WTB Mithril sputs application")
+  FM.eq(spurs.type, "SERVICE_REQUEST", "to have them put on")
+  FM.eq(spurs.profession, "Blacksmithing", "by a blacksmith")
+  FM.eq(one("WTB mithril spurs 5g").type, "BUY", "the spurs themselves are goods")
+  FM.eq(one("wtb agi on gloves").profession, "Enchanting", "a bonus on a slot")
+  FM.eq(one("wtb gloves of agility 5g").type, "BUY", "an item with a bonus in its name is goods")
+  FM.eq(one("can any mage zap me to IF ?").profession, "Portal", "zap")
+  FM.eq(one("any mage here for porting me to Darnassus for 1g?").price_copper, 10000, "porting, with its price")
+  FM.eq(one("Searchin for a tailor 300 to put a loom outside SW i can provide the loom").profession, "Tailoring",
+    "searchin for")
+  local ENCH = "|cffffd000|Htrade:Player-0-00000000:13920:333|h[Enchanting]|h|r"
+  local there = one(ENCH .. " in SW at the moment, neck enchants, Revelation and Recovery for weapon and many more.")
+  FM.eq(there.type, "SERVICE_OFFER", "a profession link and being there")
+  local asking = parse("any enchanter in SW at the moment?")
+  FM.ok(not asking.isAd or asking.listings[1].type == "SERVICE_REQUEST", "asking is never an offer")
+  local rogue = one("Locked chests? No problem! Rogue available for lockpicking! Bring me your boxes and chests, "
+    .. "and I'll unlock them for you. Whisper me! I'm in SW and tips are welcome :)")
+  FM.eq(rogue.type, "SERVICE_OFFER", "an offer that opens with a question")
+  FM.eq(rogue.profession, "Lockpicking", "lockpicking")
+  FM.eq(parse("no enchanter available at the moment, whisper me if you find one, will tip").isAd, false, "nobody is there")
+  local premium = one("Premium enchanting for all your needs! Crusader, Insight, Revelation, Recovery and more. "
+    .. "Just bring your mats, tips are greatly appreciated. Take a look " .. ENCH)
+  FM.eq(premium.type, "SERVICE_OFFER", "a slogan is not a need")
+  FM.eq(premium.materials, "CUSTOMER", "the customer's materials")
+  local smith = parse("Blacksmith LFW - can craft [Blacksmithing: Lionheart Helm] & [Blacksmithing: Stalwart Helm] - /w me!")
+  FM.eq(#smith.listings, 1, "the same craft twice is one listing")
+  FM.eq(#parse("LFW [Enchanting] crusader 5g / Ports 50s").listings, 2, "two crafts are two listings")
+  FM.eq(parse("WTB Ferrari 10 euro").isAd, false, "real money")
+  local cd = one("WTB Transmute " .. link(12360, "Arcanite Bar") .. " 15g")
+  FM.eq(cd.type, "SERVICE_REQUEST", "the transmute is wanted, not the bar")
+  FM.eq(cd.price_copper, 150000, "and the price is for the transmute")
+  FM.eq(one("WTB " .. link(12360, "Arcanite Bar") .. " 15g").type, "BUY", "the bar alone is goods")
+  FM.eq(one("WTB " .. link(12360, "Arcanite Bar") .. " 15g").price_copper, 150000, "gold is gold")
+end
+
+return T
