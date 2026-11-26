@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3 (2026-11-26): the enchants in a shop sign
+
+- A message that names several crafts ("300 Ench+Tailor: Crusader, +4 Stats, Spellblasting, Fiery, Lotus
+  Claw ... Mats+tip") now shows the enchants it names by their own names on the Enchanting listing:
+  "Crusader, Spellblasting, Fiery, Lotus Claw". Nothing is pinned on the other craft, and only names from
+  the list of known enchants are used.
+
 ## 0.4.2 (2026-11-26): from an evening of trade chat
 
 49 different lines from the chat window: 45 were read as they should at first, 3 were missed or read wrong
