@@ -264,4 +264,25 @@ function T.boxes_to_open_shop_signs_and_more_jokes()
   FM.eq(one("selling " .. link(2589, "Linen Cloth") .. " 1g").type, "SELL", "goods are goods")
 end
 
+-- from the chat lines pasted on 2026-11-26 (late evening). The first three guard a mistake of 0.4.1-0.4.3:
+-- every request that began with "I need" had stopped being read.
+function T.i_need_is_a_request_and_talk_is_talk()
+  FM.eq(one("i need a portal to SW").profession, "Portal", "I need a portal")
+  FM.eq(one("I need an enchanter for crusader").profession, "Enchanting", "I need an enchanter")
+  FM.eq(parse("you sell the items, 1g i buy it from you").isAd, false, "talk about a deal stays talk")
+  FM.eq(parse("wish i could help, we need lockpickers!").isAd, false, "we need ...: talk")
+  FM.eq(parse("i need 100g for mount").isAd, false, "a wish for gold is not a listing")
+  local bag = one("WTB sleeping bag summon service")
+  FM.eq(bag.type, "SERVICE_REQUEST", "called a service")
+  FM.eq(bag.profession, "Summon", "a summon")
+  local cd = one("WTB " .. link(12360, "Arcanite Bar") .. " cooldown, /w me price")
+  FM.eq(cd.type, "SERVICE_REQUEST", "the cooldown, not the bar")
+  FM.eq(cd.profession, "Alchemy", "alchemy")
+  local free = one("Lock picking level 144, opening for free, just want to level up lock picking skill")
+  FM.eq(free.type, "SERVICE_OFFER", "opening for free")
+  FM.eq(free.price_copper, 0, "free")
+  FM.eq(one("LF 55 mage wata").type, "BUY", "water asked for by name")
+  FM.eq(parse("looking for water elementals in the barrens").isAd, false, "not that water")
+end
+
 return T

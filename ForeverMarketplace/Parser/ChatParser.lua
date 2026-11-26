@@ -52,7 +52,8 @@ end
 -- Keeps only the intents that open a real listing, and gives each a confidence. Weak words ("sell",
 -- "need", "lf") count only when their part of the message holds a link, a price or a profession.
 -- in front of "sell" or "buy" these make it somebody else's doing, or a deal being talked over
-local TALK_SUBJECT = { you = true, u = true, they = true, he = true, she = true, i = true }
+local TALK_SUBJECT = { you = true, u = true, they = true, he = true, she = true }
+local TRADE_VERB = { buy = true, sell = true }
 local JOKE_GOODS = { pics = true, pic = true, nudes = true, kidney = true, kidneys = true, virginity = true,
   dignity = true, girlfriend = true, boyfriend = true, grandma = true, grandmother = true }
 -- "LF [Mithril Lockbox] open": a linked box and a word for getting it opened
@@ -85,8 +86,12 @@ local function resolveIntents(lower, intents)
     local before = lower:sub(1, it.s - 1):match("(%a+)%s*$")
     if it.follow and i > 1 then
       keep = false                 -- "LF blacksmith who can make [X]": one request, not two
-    elseif not it.strong and not it.abbr and TALK_SUBJECT[before or ""] then
-      keep = false                 -- "you sell the items, 1g i buy it from you": talk about a deal
+    elseif not it.strong and not it.abbr and (TALK_SUBJECT[before or ""]
+        or (before == "i" and TRADE_VERB[it.word] and seg:find("^%s*it%f[%A]"))
+        or (before == "we" and (it.word == "need" or it.word == "needs"))) then
+      -- "you sell the items, 1g i buy it from you", "we need lockpickers!": talk, not a listing.
+      -- ("I need a portal" is a request and is read as one.)
+      keep = false
     elseif questionEnd and not it.strong and it.s <= questionEnd then
       keep = false                 -- "what skill do I need for ...?" asks about the game
     elseif (it.word == "need" or it.word == "needs") and (seg:find("^%s*%d+%s+%a*%s*skill")
@@ -108,6 +113,11 @@ local function resolveIntents(lower, intents)
       elseif hasLink and not open then
         it.type = T.BUY
         it.conf = 0.8
+      elseif not hasLink and not open and (it.word == "lf" or it.word == "looking for")
+          and (seg:find("%f[%a]water[%s%p]*$") or seg:find("%f[%a]food[%s%p]*$")
+            or seg:find("%f[%a]water%s+pl[sz]%a*[%s%p]*$") or seg:find("%f[%a]food%s+pl[sz]%a*[%s%p]*$")) then
+        it.type = T.BUY                    -- "LF 55 mage water": what mages hand out, asked for by name
+        it.conf = 0.7
       elseif not hasLink and not open and it.word ~= "need" and it.word ~= "needs" and S.enchantHint(seg) then
         it.type = T.SERVICE_REQUEST        -- "LF Revelation", "LF +3 stats on chest"
         it.conf = 0.8
@@ -664,6 +674,12 @@ local function parseSegment(text, lower, links, ltype, ctx)
       asService = true
     elseif prof and S.PURE_SERVICE[prof] and not It.hasItemWord(lower) then
       asService = true
+    elseif prof and S.PURE_SERVICE[prof] and (N.findWord(rawLower, "service") or N.findWord(rawLower, "services")) then
+      asService = true                     -- "WTB sleeping bag summon service": called a service, so it is one
+    elseif ltype == T.BUY and itemLinks > 0 and not prof
+        and (rawLower:find("%f[%a]cd%f[%A]") or N.findWord(rawLower, "cooldown")) then
+      asService = true                     -- "WTB [Arcanite Bar] cooldown": the making of it, not the bar
+      ctx.profHint = ctx.profHint or (lower:find("mooncloth", 1, true) and "Tailoring" or "Alchemy")
     elseif prof and (rawLower:find("%f[%a]cd%f[%A]") or N.findWord(rawLower, "cooldown")) then
       asService = true                     -- "WTB arcanite transmute CD": the cooldown, not an item
     elseif ltype == T.BUY and N.findWord(lower, "crafter") then
@@ -804,8 +820,8 @@ function Chat.parse(raw)
         and (lower:find("%f[%a]lvl%s*%d+") or lower:find("%f[%a]level%s*%d+") or lower:find("%d+%s*skill")
           or lower:find("skill%s*%d+"))
         and (S.tipsOnly(lower) or whose or #prices > 0 or I.hasContact(lower) or N.findWord(lower, "will open")
-          or N.findWord(lower, "can open")) then
-      statedSkill = true
+          or N.findWord(lower, "can open") or (N.findWord(lower, "opening") and P.isFree(lower))) then
+      statedSkill = true                   -- also "Lock picking level 144, opening for free, ..."
     end
     -- "professional thief opening all boxes with 300 lockpicking": the skill as a number next to the craft,
     -- and what is done with it

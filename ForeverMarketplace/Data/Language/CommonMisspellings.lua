@@ -26,7 +26,7 @@ ns.Lang.Misspellings = {
   ["engeneering"] = "engineering", ["tailer"] = "tailor", ["taylor"] = "tailor", ["leatherwoker"] = "leatherworker",
   ["sumon"] = "summon", ["summmon"] = "summon", ["sumons"] = "summons", ["portel"] = "portal",
   ["protal"] = "portal", ["portle"] = "portal", ["lockpiking"] = "lockpicking",
-  ["rouge"] = "rogue", ["sputs"] = "spurs", ["searchin"] = "searching", ["lfenchant"] = "lf enchant", ["lfench"] = "lf ench", ["lfenchanter"] = "lf enchanter",
+  ["rouge"] = "rogue", ["wata"] = "water", ["sputs"] = "spurs", ["searchin"] = "searching", ["lfenchant"] = "lf enchant", ["lfench"] = "lf ench", ["lfenchanter"] = "lf enchanter",
   ["lftailor"] = "lf tailor", ["lfalch"] = "lf alch", ["lfport"] = "lf port", ["lfsummon"] = "lf summon",
   ["ogrimmar"] = "orgrimmar", ["darnasus"] = "darnassus", ["menthil"] = "menethil",
   -- materials

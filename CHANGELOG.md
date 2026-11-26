@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.4 (2026-11-26): "I need ..." is read again
+
+- **Fixed a mistake made in 0.4.1:** a request that began with "I need" ("I need a portal to SW", "I need
+  an enchanter") was not read at all. The rule that was meant to keep talk about a deal off the board
+  ("you sell the items, 1g I buy it from you") was written too wide. It now covers only such talk.
+- "we need lockpickers!" said in passing is not a request.
+- "WTB sleeping bag summon service" asks for a summon; it was read as wanting to buy an item.
+- "WTB [Arcanite Bar] cooldown" asks for the transmute, not the bar.
+- "Lock picking level 144, opening for free" is an offer, free of charge.
+- "LF 55 mage water" (also spelt "wata") asks to buy water.
+
+From 53 different lines of an evening's trade chat: 48 were read as they should before these fixes.
+
 ## 0.4.3 (2026-11-26): the enchants in a shop sign
 
 - A message that names several crafts ("300 Ench+Tailor: Crusader, +4 Stats, Spellblasting, Fiery, Lotus
