@@ -43,8 +43,16 @@ RELEASE_TYPE_CODE = {"release": 1, "beta": 2}
 USER_AGENT = "forever-marketplace-release/1"
 
 
+def annotate(level, message):
+    """On GitHub the message also becomes an annotation of the run, readable without opening the log."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print("::%s::%s" % (level, message.replace("%", "%25").replace("", "").replace("
+", "%0A")))
+
+
 def fail(message):
     print("ERROR: " + message, file=sys.stderr)
+    annotate("error", message)
     sys.exit(1)
 
 
@@ -70,6 +78,7 @@ def output(**values):
 
 def summary(text):
     print(text)
+    annotate("notice", text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
         with open(target, "a", encoding="utf-8") as fh:
