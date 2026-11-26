@@ -244,4 +244,21 @@ function T.put_on_bonuses_being_there_and_real_money()
   FM.eq(one("WTB " .. link(12360, "Arcanite Bar") .. " 15g").price_copper, 150000, "gold is gold")
 end
 
+-- from the chat lines pasted on 2026-11-26 (evening), with the counter-examples that must stay as they were
+function T.boxes_to_open_shop_signs_and_more_jokes()
+  local box = one("LF " .. link(5758, "Mithril Lockbox") .. " open")
+  FM.eq(box.type, "SERVICE_REQUEST", "to have the box opened")
+  FM.eq(box.profession, "Lockpicking", "by a rogue")
+  FM.eq(one("WTB " .. link(5758, "Mithril Lockbox") .. " 2g").type, "BUY", "buying a box is buying a box")
+  local thief = one("professional thief opening all boxes with 300 lockpicking")
+  FM.eq(thief.type, "SERVICE_OFFER", "a skill number and what is done with it")
+  FM.eq(parse("is 300 lockpicking enough for the boxes in BRD").isAd, false, "a question about the skill")
+  local shop = parse("Testchar's Emporium, 300 Ench+Tailor: Crusader, +4 Stats, Fiery, all Merchant enchants. "
+    .. "Loom for fee. Mats+tip. [Enchanting] /w inv")
+  FM.eq(shop.isAd, true, "a shop sign with mats+tip")
+  FM.eq(shop.listings[1].type, "SERVICE_OFFER", "an offer")
+  FM.eq(parse("selling feet pics for 150g").isAd, false, "not goods of this game")
+  FM.eq(one("selling " .. link(2589, "Linen Cloth") .. " 1g").type, "SELL", "goods are goods")
+end
+
 return T

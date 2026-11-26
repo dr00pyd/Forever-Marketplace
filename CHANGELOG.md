@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.2 (2026-11-26): from an evening of trade chat
+
+49 different lines from the chat window: 45 were read as they should at first, 3 were missed or read wrong
+and 1 joke was read as a listing. All four are fixed.
+
+- "LF [Mithril Lockbox] open" asks for the box to be opened; it was read as wanting to buy one.
+- "professional thief opening all boxes with 300 lockpicking" is an offer.
+- A shop sign with "Mats+tip" ("<name>'s Emporium, 300 Ench+Tailor: ... Mats+tip. [Enchanting] /w inv") is
+  an offer.
+- "selling feet pics for 150g" is not a listing.
+
 ## 0.4.1 (2026-11-26): checking that addons reach each other
 
 Tested offline only.

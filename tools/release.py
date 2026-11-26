@@ -335,7 +335,7 @@ def cmd_upload(args):
         output(file_id=row.get("id"), uploaded="false")
         return
 
-    metadata = {"changelog": notes, "changelogType": "markdown", "displayName": file_name,
+    metadata = {"changelog": notes, "changelogType": "markdown", "displayName": args.version,
                 "gameVersions": [version_id], "releaseType": args.channel}
     if args.dry_run:
         shown = dict(metadata, changelog="(%d characters from CHANGELOG.md)" % len(notes))

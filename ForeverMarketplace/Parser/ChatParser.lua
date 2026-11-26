@@ -53,6 +53,19 @@ end
 -- "need", "lf") count only when their part of the message holds a link, a price or a profession.
 -- in front of "sell" or "buy" these make it somebody else's doing, or a deal being talked over
 local TALK_SUBJECT = { you = true, u = true, they = true, he = true, she = true, i = true }
+local JOKE_GOODS = { pics = true, pic = true, nudes = true, kidney = true, kidneys = true, virginity = true,
+  dignity = true, girlfriend = true, boyfriend = true, grandma = true, grandmother = true }
+-- "LF [Mithril Lockbox] open": a linked box and a word for getting it opened
+local function wantsOpened(lower)
+  local box = false
+  for _, name in ipairs(S.linkNames or {}) do
+    if name:find("lockbox", 1, true) or name:find("strongbox", 1, true) or name:find("footlocker", 1, true) then
+      box = true
+    end
+  end
+  return box and (N.findWord(lower, "open") or N.findWord(lower, "opened") or N.findWord(lower, "unlocked")
+    or N.findWord(lower, "opening"))
+end
 local POSSESSIVE = { my = true, mine = true, his = true, her = true, your = true, ur = true, our = true,
   their = true }
 
@@ -541,7 +554,14 @@ local function parseItems(text, lower, links, ltype, prices, ctx)
           -- called "my ..." that is no item the addon knows is a joke or talk, not goods. A linked or
           -- known item ("wts my [Lionheart Helm]", "wts my arcanite bars") is read as before.
           local owner = lower:sub(tk.s, tk.e):match("%a+")
-          if l.flags.known_item or not POSSESSIVE[owner or ""] then addItem(l, tk.s) end
+          -- "selling feet pics for 150g": not goods of this game either
+          local joke = false
+          if not l.flags.known_item then
+            for w in lower:sub(tk.s, tk.e):gmatch("%a+") do
+              if JOKE_GOODS[w] then joke = true break end
+            end
+          end
+          if l.flags.known_item or not (POSSESSIVE[owner or ""] or joke) then addItem(l, tk.s) end
         end
       end
     elseif tk.kind == "QTY" then
@@ -644,6 +664,9 @@ local function parseSegment(text, lower, links, ltype, ctx)
           or N.findWord(rawLower, "transmutes") or N.findWord(rawLower, "xmutes")) then
       asService = true                     -- "WTB arcanite bar transmute", "WTB Transmute [Arcanite Bar] 15g":
                                            -- the transmute, not the bar
+    elseif ltype == T.BUY and itemLinks > 0 and wantsOpened(rawLower) then
+      asService = true                     -- "LF [Mithril Lockbox] open": to have it opened, not to buy one
+      ctx.profHint = ctx.profHint or "Lockpicking"
     elseif ltype == T.BUY and itemLinks == 0 and not prof and S.enchantHint(rawLower) then
       asService = true                     -- "wtb agi on gloves": an enchant, not goods
       ctx.profHint = ctx.profHint or "Enchanting"
@@ -771,6 +794,12 @@ function Chat.parse(raw)
           or lower:find("skill%s*%d+"))
         and (S.tipsOnly(lower) or whose or #prices > 0 or I.hasContact(lower) or N.findWord(lower, "will open")
           or N.findWord(lower, "can open")) then
+      statedSkill = true
+    end
+    -- "professional thief opening all boxes with 300 lockpicking": the skill as a number next to the craft,
+    -- and what is done with it
+    if not statedSkill and profAt and (lower:find("%d%d%d%s+lock%s?picking") or lower:find("lock%s?picking%s+%d%d%d"))
+        and (N.findWord(lower, "opening") or N.findWord(lower, "will open") or N.findWord(lower, "can open")) then
       statedSkill = true
     end
     -- "Summon Service to (...) 2G per": a service that is never an item, named first and called a service,

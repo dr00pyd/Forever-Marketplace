@@ -28,7 +28,7 @@ Pay.METHODS = {
 -- Who brings the materials, from the speaker's point of view.
 Pay.MATS_YOURS = { "your mats", "ur mats", "your own mats", "with your mats", "w/ your mats", "you provide mats",
   "you bring mats", "bring mats", "bring your mats", "bring your own mats", "byo mats", "yr mats", "u mats",
-  "your materials", "your mat" }
+  "your materials", "your mat", "mats+tip", "mats + tip", "mats+tips", "mats + tips" }
 Pay.MATS_MINE = { "paying for mats", "pay for mats", "got all the mats", "have all the mats", "got all mats", "got the mats", "all mats ready",
   "all the mats", "my mats", "have mats", "got mats", "i have mats", "have all mats", "have the mats",
   "with my mats", "w/ my mats", "mats ready", "own mats", "my materials", "i have the mats", "have materials",
