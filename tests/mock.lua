@@ -125,9 +125,24 @@ function GetTradeTargetItemInfo(slot) local it = FM.tradeGot and FM.tradeGot[slo
 function GetPlayerTradeMoney() return FM.tradeGaveMoney or 0 end
 function GetTargetTradeMoney() return FM.tradeGotMoney or 0 end
 function GetChannelList() return 1, "General - City", false, 2, "Trade - City", false, 5, "ForeverMarket", false end
-function GetChannelName(name) if name == "ForeverMarket" then return FM.marketJoined and 5 or 0, name end return 0 end
+-- FM.channels: the custom channels the player is in (name -> number), besides ForeverMarket
+FM.channels, FM.hidden, FM.filters = {}, {}, {}
+function GetChannelName(name)
+  if name == "ForeverMarket" then return FM.marketJoined and 5 or 0, name end
+  return FM.channels[name] or 0, name
+end
 function JoinPermanentChannel(name) FM.marketJoined = true; return 0, name end
-function LeaveChannelByName(name) FM.marketJoined = false end
+function JoinTemporaryChannel(name)
+  if FM.joinRefused then return end
+  FM.channels[name] = 6
+end
+function LeaveChannelByName(name)
+  if name == "ForeverMarket" then FM.marketJoined = false else FM.channels[name] = nil end
+end
+NUM_CHAT_WINDOWS = 2
+ChatFrame1, ChatFrame2 = {}, {}
+function ChatFrame_RemoveChannel(frame, name) FM.hidden[name] = (FM.hidden[name] or 0) + 1 end
+function ChatFrame_AddMessageEventFilter(event, fn) FM.filters[event] = fn end
 FM.posted = {}
 C_ChatInfo = {
   SendChatMessage = function(text, chatType, lang, target) FM.posted[#FM.posted + 1] = { text = text, chatType = chatType, target = target } end,
@@ -225,6 +240,7 @@ end
 -- Loads the addon and takes it through login.
 function FM.boot(saved)
   ForeverMarketplaceDB = saved
+  FM.channels = {}                 -- a fresh login: not in any custom channel
   local ns = FM.load()
   local frame = ns.Events.frame
   frame._scripts.OnEvent(frame, "ADDON_LOADED", "ForeverMarketplace")

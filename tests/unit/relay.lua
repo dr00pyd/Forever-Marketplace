@@ -119,13 +119,100 @@ function T.nothing_goes_round_in_a_circle()
   w.run(15)
   FM.eq(w.passedOn("Alice"), 1, "Alice passed it on")
   FM.eq(w.b.ns.ListingStore.count(), 1, "Bob got it")
-  -- Bob and Carl only have it from Alice. Asked for what they know, they have nothing of their own to say.
+  -- Bob and Carl only have it from Alice. Unasked, they say nothing, however long it goes on.
+  w.run(1500)
+  FM.eq(w.passedOn("Bob"), 0, "Bob never passes on, unasked, what he got from an addon")
+  FM.eq(w.passedOn("Carl"), 0, "Carl neither")
+  FM.eq(w.passedOn(), 1, "the line went out once in twenty-five minutes")
+  -- Asked by somebody who already has it, the answers change nothing anywhere.
+  local seen = {}
+  for i, c in ipairs(w.all) do seen[i] = c.ns.ListingStore.all()[1].seen_count end
   w.as(w.b, function(ns) ns.CommunitySync.catchUp("GUILD", FM.now) end)
   w.as(w.c, function(ns) ns.CommunitySync.catchUp("GUILD", FM.now) end)
-  w.run(30)
-  FM.eq(w.passedOn("Bob"), 0, "Bob never passes on what he got from an addon")
-  FM.eq(w.passedOn("Carl"), 0, "Carl neither")
-  FM.eq(w.passedOn(), 1, "the line travelled exactly one step")
+  w.run(60)
+  FM.ok(w.passedOn() <= 2, "two addons could answer; the line went out once more at most, got " .. w.passedOn())
+  for i, c in ipairs(w.all) do
+    FM.eq(c.ns.ListingStore.count(), 1, "still one listing everywhere")
+    FM.eq(c.ns.ListingStore.all()[1].seen_count, seen[i], "and nobody counted it as a new post")
+  end
+  w.run(600)
+  FM.ok(w.passedOn() <= 2, "and the answer set nothing else in motion")
+end
+
+-- The cities answer first: whoever stands where the trade chat is knows it first-hand.
+function T.an_addon_in_a_city_answers_before_one_that_is_away()
+  for round = 1, 4 do                              -- the waits are random: it must hold every time
+    local w = world()
+    w.hears(w.a, BAG, "Seller Sam")                -- Alice is in the city; Bob gets the line from her
+    w.run(15)
+    FM.eq(w.b.ns.ListingStore.count(), 1, "Bob has it second-hand")
+    FM.eq(w.a.ns.CommunitySync.inTradeCity(FM.now), true, "Alice is where the trade chat is")
+    FM.eq(w.b.ns.CommunitySync.inTradeCity(FM.now), false, "Bob is not")
+    w.as(w.c, function(ns)                         -- Carl logs in again with an empty board
+      w.c.db.config.relay = false
+      ns.CommunitySync.apply(FM.now)
+      ns.ListingStore.clear()
+      ns.CommunitySync.reset()
+    end)
+    w.run(400)                                     -- a little later (one request per player is answered in five minutes)
+    w.hears(w.a, "anyone seen the patch notes", "Chatty Charlie")   -- trade chat is still running where Alice is
+    local before = w.passedOn()
+    w.as(w.c, function(ns)
+      w.c.db.config.relay = true
+      ns.CommunitySync.apply(FM.now)
+    end)
+    w.run(90)
+    FM.eq(w.passedOn("Alice") - 1, 1, "the addon in the city answered (round " .. round .. ")")
+    FM.eq(w.passedOn("Bob"), 0, "the addon that is away had nothing to add")
+    FM.eq(w.passedOn() - before, 1, "one answer in all")
+    FM.eq(w.c.ns.ListingStore.count(), 1, "Carl has the listing")
+    local total, by = w.c.ns.CommunitySync.peerCounts(FM.now)
+    FM.eq(total, 2, "Carl counts two other players")
+    FM.eq(by.CITY, 1, "one of them in a city with trade chat")
+  end
+end
+
+-- The listings stay in the network as long as any addon that has them is logged in.
+function T.what_an_addon_got_from_another_it_tells_a_player_who_asks()
+  local w = world()
+  w.hears(w.a, BAG, "Seller Sam")
+  w.run(15)
+  local heardAt = FM.now - 15
+  FM.eq(w.b.ns.ListingStore.count(), 1, "Bob has it from Alice")
+  -- Alice, the only one who heard it in chat, turns everything off. Carl starts over with an empty board.
+  w.as(w.a, function(ns)
+    w.a.db.config.relay = false
+    ns.CommunitySync.apply(FM.now)
+  end)
+  w.as(w.c, function(ns)
+    w.c.db.config.relay = false
+    ns.CommunitySync.apply(FM.now)
+    ns.ListingStore.clear()
+    ns.CommunitySync.reset()            -- as after logging in again: nothing is remembered
+  end)
+  w.run(600)
+  FM.eq(w.c.ns.ListingStore.count(), 0, "Carl's board is empty")
+  local before = w.passedOn()
+  w.as(w.c, function(ns)
+    w.c.db.config.relay = true
+    ns.CommunitySync.apply(FM.now)
+  end)
+  w.run(60)
+  FM.eq(w.passedOn("Bob") , 1, "Bob, who only got the line from Alice, answers")
+  FM.eq(w.passedOn() - before, 1, "once")
+  local l = w.c.ns.ListingStore.all()[1]
+  FM.ok(l, "Carl has the listing again")
+  FM.ok(math.abs(l.last_seen_at - heardAt) <= 2, "dated when it stood in chat, two addons and ten minutes later")
+  FM.eq(l.relayed_by, "Bob Berg", "and marked with who passed it on last")
+  FM.eq(l.seller_character_name, "Seller Sam", "the seller is still the seller")
+  FM.eq(w.b.ns.ListingStore.all()[1].seen_count, 1, "Bob's own copy is untouched")
+  -- asking again and again does not make Bob say it again and again
+  for i = 1, 6 do
+    FM.player = BOB
+    w.b.ns.CommunitySync.receive("FMKT", "1^Q^again" .. i, "GUILD", "Carl Cedar", FM.now)
+    w.run(20)
+  end
+  FM.ok(w.passedOn("Bob") <= 2, "six requests in two minutes: no more than one more answer, got " .. w.passedOn("Bob"))
 end
 
 function T.a_repeated_line_is_passed_on_again_only_after_ten_minutes()
@@ -390,6 +477,92 @@ function T.a_ping_is_answered_and_the_traffic_is_on_record()
   w.as(w.c, function() SlashCmdList.FOREVERMARKETPLACE("net ping") end)
   w.run(10)
   FM.eq(table.concat(FM.printed, "\n"):find("Answer from", 1, true), nil, "no answer is ever made up")
+end
+
+-- The network channel: hidden, joined only while it is needed, shared by everybody on the same side.
+function T.the_network_channel_is_joined_hidden_and_left()
+  FM.channels, FM.hidden, FM.filters, FM.joinRefused = {}, {}, {}, nil
+  FM.player = ALICE
+  FM.now = 1800000000
+  FM.tickers = {}
+  FM.inGuild, FM.inGroup, FM.marketJoined = false, false, false
+  ForeverMarketplaceFrame = nil
+  local ns = FM.boot(nil)
+  local Net = ns.Network
+  FM.eq(Net.channelName(), "ForeverNetworkA", "one channel per side")
+  FM.eq(Net.channelId(), nil, "not joined in the first seconds: the game's own channels take their numbers first")
+  for _ = 1, 3 do FM.now = FM.now + 3; FM.tick(1) end
+  FM.eq(Net.channelId(), nil, "still waiting")
+  for _ = 1, 4 do FM.now = FM.now + 3; FM.tick(1) end
+  FM.eq(Net.channelId(), 6, "joined")
+  FM.eq(Net.joins, 1, "with one attempt")
+  FM.now = FM.now + 3; FM.tick(1)
+  FM.ok((FM.hidden["ForeverNetworkA"] or 0) >= 2, "taken out of every chat window")
+  local filter = FM.filters.CHAT_MSG_CHANNEL_NOTICE
+  FM.ok(filter, "join and leave notices are filtered")
+  FM.eq(filter(nil, "CHAT_MSG_CHANNEL_NOTICE", "YOU_CHANGED", "", "", "6. ForeverNetworkA"), true, "ours is hidden")
+  FM.eq(filter(nil, "CHAT_MSG_CHANNEL_NOTICE", "YOU_CHANGED", "", "", "2. Trade - City"), false, "others are shown")
+  local reach = table.concat(ns.CommunitySync.transport.distributions(), ",")
+  FM.eq(reach, "CHANNEL", "the channel is where the addon can be heard, without guild or group")
+  -- a line in the channel that is not from this addon's network is not read as trade chat
+  FM.chat(ns.Events.frame, "WTS " .. link(14046, "Runecloth Bag") .. " 5g", "Somebody", { zoneChannelID = 0, channel = "ForeverNetworkA" })
+  FM.tick(1)
+  FM.eq(ns.ListingStore.count(), 0, "nothing typed into the network channel becomes a listing")
+  -- both boxes unticked: the channel is left
+  ForeverMarketplaceDB.config.relay = false
+  ns.CommunitySync.apply(FM.now)
+  FM.eq(Net.channelId(), nil, "left when nothing needs it")
+  FM.now = FM.now + 120; FM.tick(1)
+  FM.eq(Net.channelId(), nil, "and not joined again")
+  -- the game refuses: tried again later, never in a tight loop
+  ForeverMarketplaceDB.config.relay = true
+  FM.joinRefused = true
+  ns.CommunitySync.apply(FM.now)
+  local before = Net.joins
+  for _ = 1, 20 do FM.now = FM.now + 3; FM.tick(1) end
+  FM.ok(Net.joins - before <= 3, "a refused join is retried every half minute, got " .. (Net.joins - before))
+  FM.joinRefused = nil
+  FM.channels = {}
+end
+
+function T.on_the_channel_nobody_shouts_back_and_the_pace_is_slow()
+  local w = world()
+  local sent = {}
+  -- Alice is alone on the channel with a crowd; her transport records what goes out and when
+  w.a.ns.CommunitySync.reset()
+  w.a.ns.CommunitySync.transport = {
+    distributions = function() return { "CHANNEL" } end,
+    register = function() end,
+    send = function(line) sent[#sent + 1] = { t = FM.now, kind = line:match("^%d+%^(%u)") } return true end,
+  }
+  FM.player = ALICE
+  for i = 1, 40 do                                 -- forty players log in and say hello on the channel
+    w.a.ns.CommunitySync.receive("FMKT", "1^H^h" .. i .. "^0.4.6^HLDQCPA", "CHANNEL", "Player Number" .. i, FM.now, "ForeverNetworkA")
+  end
+  FM.tickers = w.a.tickers
+  for _ = 1, 30 do FM.now = FM.now + 1; FM.tick(1) end
+  FM.ok(#sent <= 1, "forty hellos on the channel are not answered with hellos (only the regular one), got " .. #sent)
+  FM.eq(w.a.ns.CommunitySync.peerCount(FM.now), 40, "but everybody is known")
+  -- ten lines heard in chat: passed on no faster than one a second
+  for i = 1, 10 do
+    FM.chat(w.a.frame, "WTS " .. link(21000 + i, "Thing " .. i) .. " " .. i .. "g", "Seller " .. i)
+  end
+  for _ = 1, 90 do FM.now = FM.now + 1; FM.tick(1) end
+  local lines, last, tooFast = 0, nil, 0
+  for _, m in ipairs(sent) do
+    if m.kind == "C" then
+      lines = lines + 1
+      if last and m.t - last < 1 then tooFast = tooFast + 1 end
+      last = m.t
+    end
+  end
+  FM.eq(lines, 10, "all ten went out")
+  FM.eq(tooFast, 0, "never two in the same second on the channel")
+  -- a line from a channel that is not ours is refused
+  local store = w.a.ns.ListingStore.count()
+  local _, other = w.a.ns.Protocol.chatLines("Seller Sam", "trade", "WTS " .. link(14046, "Runecloth Bag") .. " 5g")
+  w.a.ns.CommunitySync.receive("FMKT", other[1]("zz9", 0), "CHANNEL", "Player Number1", FM.now, "SomeOtherChannel")
+  FM.eq(w.a.ns.ListingStore.count(), store, "addon messages from another channel are not taken")
 end
 
 function T.nothing_is_passed_on_when_it_is_off_or_nobody_listens()

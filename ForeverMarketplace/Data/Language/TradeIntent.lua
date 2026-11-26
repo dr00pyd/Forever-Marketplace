@@ -40,7 +40,7 @@ Intent.KEYWORDS = {
   { "w.t.t", "TRADE", true }, { "trading", "TRADE", false },
   -- offering a service
   { "looking for work", "SERVICE_OFFER", true }, { "lfw", "SERVICE_OFFER", true },
-  { "lf work", "SERVICE_OFFER", true },
+  { "lf work", "SERVICE_OFFER", true }, { "attaching", "SERVICE_OFFER", true },
   { "offering", "SERVICE_OFFER", true }, { "can craft", "SERVICE_OFFER", true },
   { "crafting", "SERVICE_OFFER", false },
   -- asking for a service
@@ -61,6 +61,7 @@ Intent.KEYWORDS = {
   -- a question to whoever is listening: "anyone unlock [box]?", "can someone open ...". Like "any": it
   -- counts only when a profession follows. Listed last, so the longer phrases above win.
   { "can anyone", "LF", false }, { "can someone", "LF", false }, { "can somebody", "LF", false },
+  { "can i get", "LF", false }, { "could i get", "LF", false },
   { "anyone", "LF", false }, { "anybody", "LF", false }, { "any1", "LF", false }, { "someone", "LF", false },
 }
 -- Request words that never make a buy request out of a mere item link ("anyone seen [X]?").

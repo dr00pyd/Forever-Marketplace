@@ -62,7 +62,7 @@ right side lists your own completed trades.
   Say and Yell can be turned on. Whispers and group, raid and guild chat are never read.
 - **Listing lifetime**: how long a listing read from chat stays.
 - **Pass on trade chat**: on by default. Trade messages your addon reads in a city are passed on to the
-  other addons in your guild, your group and the market channel, and you get what their addons read. That
+  other addons in your guild, your group and the hidden network channel, and you get what their addons read. That
   is how you see the trade chat when you are not in a city.
 - **Share my own listings**: off by default. When on, listings you created or confirmed are announced to
   the other addons. The badge at the top right shows COMMUNITY once another player's addon has been heard.
@@ -89,4 +89,5 @@ In instances and during encounters the game hides chat from addons. Reading star
 
 **Can everybody on the server see my listing?**
 Everybody in the chat channel you post to, and the addon users whose addons are reached by somebody
-who read it there: their guild, their group and the market channel. The game gives addons no wider channel.
+who read it there: their guild, their group and the hidden network channel that everyone on your side
+who runs the addon is in.

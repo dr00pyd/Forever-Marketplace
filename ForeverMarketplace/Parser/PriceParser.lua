@@ -166,6 +166,7 @@ end
 
 -- True when the amount at position i is a comparison, not this listing's asking price:
 -- "cheaper than AH (6g)", "ah is 42g", "paid 300g".
+local plusSomethingElse
 local function isReference(lower, i)
   local before = lower:sub(math.max(1, i - 16), i - 1)
   for _, phrase in ipairs(Lang.Price.NOT_ASKING_BEFORE) do
@@ -177,6 +178,15 @@ local function isReference(lower, i)
   -- "... AH (6g)": the auction house named just before a bracketed amount
   if before:find("%f[%a]ah[%s%p]*%($") then return true end
   return false
+end
+
+-- "3 gold + kiss + ...": an amount with something else added that is not money is not the price.
+-- ("5g + tip" and "2g + mats" are: the extra there is a term of the deal.)
+local PLUS_TERMS = { tip = true, tips = true, mat = true, mats = true, materials = true, fee = true, cod = true,
+  loom = true }
+function plusSomethingElse(lower, e)
+  local word = lower:sub(e + 1, e + 24):match("^%s*%+%s*/?(%a+)")
+  return word ~= nil and not PLUS_TERMS[word]
 end
 
 -- Finds every price in `lower`. Returns an array of
@@ -226,7 +236,7 @@ function P.find(lower)
         out[#out + 1] = {
           s = i, e = e, copper = copper, max = maxCopper,
           ptype = ptype or C.PRICE.UNSPECIFIED, negotiable = neg,
-          reference = isReference(lower, i),
+          reference = isReference(lower, i) or plusSomethingElse(lower, e),
         }
         pos = e + 1
         handled = true

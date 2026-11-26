@@ -35,7 +35,7 @@ Three things, each with its own control:
    chose, exactly as an ordinary chat message from you.
 2. **Pass on trade chat (on by default, Settings).** Public trade messages your addon reads in the
    channels you ticked are passed on to other players who run the addon, in your guild, your group and the
-   ForeverMarket channel when you are in it: the message as it stood in chat, who wrote it and in which
+   hidden network channel that the addon joins for this (see below): the message as it stood in chat, who wrote it and in which
    kind of channel. Only messages read as a listing are passed on, and only public ones. This is what lets
    players who are not in a city see the trade chat. Turning the setting off stops it at once, and you then
    receive nothing from others either.
@@ -45,6 +45,11 @@ Three things, each with its own control:
 
 Your notes about players, your watches, your trade history and anything that is not a public trade message
 are never sent.
+
+**The network channel.** While "Pass on trade chat" or "Share my own listings" is on, the addon joins a
+chat channel named ForeverNetworkA (Alliance) or ForeverNetworkH (Horde). It is used for addon messages
+only, it is kept out of your chat windows, and it is left when both settings are off or you log out.
+Other players in the channel can see, as with any chat channel, that your character is in it.
 
 The addon cannot reach the internet; addons can only use the game's own chat and addon messages.
 

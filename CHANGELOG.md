@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.5.0 (2026-11-26): the network
+
+The parts between addons are tested offline only, with simulated players. They have not yet been run
+between players in the game.
+
+**One network for everyone on your side**
+- Addons now reach each other across guilds. While "Pass on trade chat" or "Share my own listings" is on,
+  the addon joins a hidden channel shared by everyone on your side (Alliance or Horde) who runs it. Nothing
+  from it is shown in your chat windows, and it is left when both settings are off.
+- The window shows how many are on the network: "NETWORK 12" at the top right. Hover it to see how many
+  are reached by the network channel, your guild and your group, and how many are in a city with trade
+  chat right now. `/fm net` prints the same.
+- A player who logs in is told the newest listings by whichever addon has them, however that addon came to
+  know them, so listings stay in the network as long as anyone who has them is logged in. Addons standing
+  in a city with trade chat answer first; the others only add what no city told.
+- The network channel is paced at one message a second at most, slower when the game asks for it, and
+  with more addons listening each waits a little longer before passing a line on, so one of them is
+  clearly first.
+
+**Reading trade chat**: from four chat logs of one evening, about 150 different lines.
+- A price that belongs to one thing only is not put on the whole listing ("... tips are welcome. Except
+  for [Crusader] - charging 5G"), and what the materials cost is never the price ("about 2.3g total on AH").
+- "3 gold + kiss + ..." is not a price. "5g + tip" still is.
+- Asking for money is not a request ("anybody got 3 silver for me (new cooking recipe)").
+- Offers: "NO TIPS needed ... /w me" with the craft; "WTS [Sageblade] Your mats!" (offers to make it);
+  "attaching [Mithril Spurs] for free"; "WTS [Arcanite Bar] CD"; "FLW" for LFW.
+- Requests: "WTB [Sageblade] CRAFT"; "can anyone open [Strong Iron Lockbox]"; "any rog can open it?";
+  "can I get a portal please?".
+- Not listings: "Buying WoW GF, must have [Zesty Clam Meat]" and its answer; "what are you gonna do if I
+  dont buy your LW?".
+- "LF Blacksmith needs to put my [Mithril Spurs] in my boots" is one request, not a request and a purchase;
+  "Selling portals from any city to any other city" is one offer.
+
 ## 0.4.5 (2026-11-26): heard directly, or passed on
 
 - The details of a listing read from chat now say how it reached you: "Heard: directly, in your own chat",

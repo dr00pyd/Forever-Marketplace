@@ -285,4 +285,68 @@ function T.i_need_is_a_request_and_talk_is_talk()
   FM.eq(parse("looking for water elementals in the barrens").isAd, false, "not that water")
 end
 
+-- from the chat logs pasted in the night of 2026-11-26, with counter-examples
+function T.prices_in_passing_crafting_offers_and_things_put_on()
+  local ENCH = "|cffffd000|Htrade:Player-0-00000000:13920:333|h[Enchanting]|h|r"
+  local CRUS = "|cffffd000|Henchant:20034|h[Enchanting: Enchant Weapon - Crusader]|h|r"
+  local ex = one("LFW " .. ENCH .. " - Have all the prebis enchants, your mats, tips are welcome. Except for "
+    .. CRUS .. " - charging 5G")
+  FM.eq(ex.price_copper, nil, "the price of one enchant is not the price of the listing")
+  FM.eq(ex.flags.price_ambiguous, true, "and the listing says the price is unclear")
+  FM.eq(one("LFW " .. ENCH .. " crusader 5g").price_copper, 50000, "a plain fee is a fee")
+  local cost = one("SW - Fiery Weapon enchant (40 Fire dmg proc)! Mats: 2x Small Radiant Shard + 1x Essence of Fire "
+    .. "(about 2.3g total on AH). NO TIPS needed! Help me level my enchanting skill! /w me!")
+  FM.eq(cost.type, "SERVICE_OFFER", "no tips needed, with the craft and a way to get in touch")
+  FM.eq(cost.price_copper, nil, "what the materials cost is not the price")
+  FM.eq(parse("no tips needed in this guild, we share enchanting mats, pst").isAd, false, "guild talk")
+  local make = one("WTS " .. link(12777, "Sageblade") .. " Your mats!")
+  FM.eq(make.type, "SERVICE_OFFER", "selling with your mats is offering to make it")
+  FM.eq(make.materials, "CUSTOMER", "the customer's materials")
+  FM.eq(one("WTS " .. link(12777, "Sageblade") .. " 300g").type, "SELL", "selling it is selling it")
+  FM.eq(one("WTB" .. link(12777, "Sageblade") .. " CRAFT").type, "SERVICE_REQUEST", "wants it made")
+  local spurs = one("attaching " .. link(7969, "Mithril Spurs") .. " for free in IF (tips appreciated ofc <3)")
+  FM.eq(spurs.type, "SERVICE_OFFER", "attaching is offering")
+  FM.eq(spurs.profession, "Blacksmithing", "a blacksmith puts spurs on")
+  FM.eq(spurs.price_copper, nil, "free with tips is not a stated price")
+  FM.eq(one("Fiery Weapon enchant! NO TIPS needed! FLW /w me!").type, "SERVICE_OFFER", "FLW is a mistyped LFW")
+end
+
+-- from the third chat log of the night of 2026-11-26
+function T.more_talk_more_jokes_and_boxes()
+  FM.eq(parse("Testchar, what are you gonna do if i dont buy your LW? explode on me?").isAd, false, "not buying")
+  FM.eq(parse("Buying WoW GF, must have " .. link(7974, "Zesty Clam Meat")).isAd, false, "a joke, whatever it links")
+  FM.eq(parse("Selling WoW BF, Have " .. link(11288, "Greater Magic Wand")).isAd, false, "the answer to the joke")
+  FM.eq(one("WTS " .. link(11288, "Greater Magic Wand") .. " 2g").type, "SELL", "the wand alone is goods")
+  local spurs = parse("LF Blacksmith needs to put my " .. link(7969, "Mithril Spurs") .. " in my boots")
+  FM.eq(#spurs.listings, 1, "one request, not a request and a purchase")
+  FM.eq(spurs.listings[1].profession, "Blacksmithing", "for a blacksmith")
+  FM.eq(one(link(4638, "Reinforced Steel Lockbox") .. "any rog can open it?").profession, "Lockpicking", "rog")
+  FM.eq(one("can any1 open " .. link(4634, "Strong Iron Lockbox")).profession, "Lockpicking", "any1")
+  FM.eq(one("i need a portal to SW").profession, "Portal", "I need a portal is still a request")
+  FM.eq(one("need to buy " .. link(2589, "Linen Cloth") .. " 1g").type, "BUY", "need to buy is buying")
+end
+
+-- from the fourth chat log of the night of 2026-11-26
+function T.prices_with_extras_cooldowns_for_sale_and_asking_for_money()
+  local staff = one("WTS " .. link(873, "Staff of Jordan") .. " 3 gold + kiss + unimaginable debauchery")
+  FM.eq(staff.item_id, 873, "the staff is for sale")
+  FM.eq(staff.price_copper, nil, "3 gold plus something else is not the price")
+  FM.eq(one("WTS " .. link(873, "Staff of Jordan") .. " 300g").price_copper, 3000000, "a plain price is a price")
+  FM.eq(one("LFW enchanting crusader 5g + tip").price_copper, 50000, "a fee plus tip is a fee")
+  local cd = one("WTS " .. link(12360, "Arcanite Bar") .. " CD")
+  FM.eq(cd.type, "SERVICE_OFFER", "the cooldown is offered, not the bar")
+  FM.eq(cd.profession, "Alchemy", "alchemy")
+  local beg = parse("hey guys dare to ask, but anybody got 3 silver for me (new cooking recipe)")
+  FM.eq(beg.isAd, false, "asking for money is not a request for a cook")
+  local any = parse("Selling portals from any city to any other city - no pay no portal")
+  FM.eq(#any.listings, 1, "one offer, and no request made out of the word any")
+  FM.eq(any.listings[1].type, "SERVICE_OFFER", "an offer")
+  FM.eq(one("any enchanter in IF?").type, "SERVICE_REQUEST", "any at the start still asks")
+  FM.eq(one("can i get a portal please? i'm next to the deeprun tram").profession, "Portal", "can I get")
+  local two = parse("PORTAL services! From SW to IF 50s; From IF to SW 70s")
+  FM.eq(#two.listings, 2, "two portals, two prices")
+  FM.eq(two.listings[1].price_copper, 5000, "the first with its own price")
+  FM.eq(two.listings[2].price_copper, 7000, "the second with its own")
+end
+
 return T

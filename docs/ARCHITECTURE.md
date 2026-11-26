@@ -107,6 +107,7 @@ returns only when it is posted again.
 | `Listings/ListingStore.lua` | Also: own listings (create, edit, status), tombstones, listings received from other players | no |
 | `Communication/Protocol.lua` | The message format between addons: encode, decode, validate | no |
 | `Communication/CommunitySync.lua` | Who to send to, the outgoing pace, what is accepted on the way in | through one small transport table |
+| `Communication/Network.lua` | The network channel: a hidden chat channel per side that addons use to reach each other across guilds; joined while needed, kept out of the chat windows | yes |
 | `Communication/Compose.lua` | The chat message for a listing; posting on the player's click; the market channel | yes |
 | `Watchlist/Watchlist.lua` | Watches and matching | no |
 | `Reputation/PersonalReviews.lua`, `TradeLog.lua` | The player's own notes; own completed trades | trade window only |
@@ -127,8 +128,10 @@ The rules that keep it safe:
 
 - Own listings (L, D): a player only announces their own listings that they created or confirmed.
 - Chat lines (C): a public trade message is passed on, word for word, only by an addon that heard it in
-  chat itself. What arrived as C is never passed on again, so a line travels one step and there is nothing
-  to loop. Each line has a key (hash of writer and text). Senders wait a random 1 to 6 seconds and stay
+  chat itself. What arrived as C is never passed on again unasked. Only when a player asks what is listed (at
+  login) does an addon tell what it knows, however it came to know it: at most 20 lines, at most every two
+  minutes, and whoever already has a line drops it. So nothing loops, and the listings stay in the network
+  as long as any addon that has them is logged in. Each line has a key (hash of writer and text). Senders wait a random 1 to 6 seconds and stay
   silent when the key was passed on meanwhile on that distribution; the same key is passed on again after
   ten minutes at the earliest; a receiver drops a key it heard or got at about the same time or later.
   A new player's request is answered with the 20 newest lines, under the same rules. The receiver reads

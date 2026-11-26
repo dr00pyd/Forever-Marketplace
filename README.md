@@ -8,7 +8,7 @@ private notes about players and see what has been asked for an item before.
 It works on its own. No other program, no account, no website and no internet connection outside the game
 are needed.
 
-Status: **0.4.5, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
+Status: **0.5.0, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
 reputation and sharing are new and still being tested in the game, so expect rough edges and please report
 what you find (see `SUPPORT.md`).
 
@@ -46,12 +46,13 @@ what you find (see `SUPPORT.md`).
 
 **Between addons**
 - **Pass on trade chat** (on by default): trade chat only exists in the cities. Trade messages an addon
-  reads there are passed on to the other addons, so you see them when you are far away. A line travels one
-  step and arrives once.
+  reads there are passed on to the other addons, so you see them when you are far away. Each line arrives once. A
+  player who logs in is told the newest lines by whichever addon has them.
 - **Share my own listings** (off by default): the listings you create or confirm are announced to the
   other addons. Only the owner of a listing can change or remove it.
-- Reach is your guild, your group and the market channel when you are in it. The game offers addons no
-  realm-wide channel.
+- Reach is your guild, your group and the network channel: a hidden channel that everyone on your side
+  who runs the addon is in, whatever their guild. The addon joins it by itself while either setting is
+  on, and leaves it when both are off. Nothing is shown from it in your chat windows.
 - The badge shows COMMUNITY only after another player's addon has actually been heard.
 
 ## Install

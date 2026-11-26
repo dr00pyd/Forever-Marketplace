@@ -33,5 +33,5 @@ ns.Lang.SERVICE_NOISE = ns.Lang.set([[pst me whisper msg please pls plz for your
   tipping paying pay will good well each per asap thanks bring you provide ready crafter service services
   also offer offering list full send doing warlock warlocks mage mages rogue rogues around more max no but
   etc lil little level lvl skill many others other stuff both them it this that care help anyone someone
-  pm dm wisp msg hi hello hey thx ty able too very much such some few lot lots plus right now currently
+  pm dm wisp msg hi hello hey thx ty able except charging prebis too very much such some few lot lots plus right now currently
   ll cheaper than ah cant can't place got skill optional lvl any1 anybody need needs needed]])

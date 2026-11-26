@@ -1,5 +1,6 @@
 -- Forever Marketplace - addons talking to each other.
--- Reach is the player's guild, the current group, and the market channel when the player is in it.
+-- Reach is the player's guild, the current group, and the network channel (Network.lua): a hidden channel
+-- that every player on the same side who runs the addon is in, whatever their guild.
 --
 -- Two things travel, each with its own setting:
 --   * passing on (setting "relay"): public trade messages this addon read in chat go to the other addons,
@@ -9,8 +10,13 @@
 -- message.
 --
 -- How passing on stays free of circles and duplicates:
---   1. One step only. A line is passed on by an addon that heard it in chat itself. A line that arrived
---      from another addon is never passed on again. There is nothing for a circle to be made of.
+--   1. Nothing is passed on by itself twice. A line is passed on, unasked, only by an addon that heard it
+--      in chat itself. A line that arrived from another addon is never passed on again on its own.
+--      What an addon knows, however it came to know it, is told again only when a player asks "what is
+--      listed?" (at login), and then under rules 2 to 4, no more than twenty lines, no more often than
+--      every two minutes. So the listings stay in the network as long as any addon that has them is
+--      logged in, and still there is nothing for a circle to be made of: nobody speaks unasked, and
+--      whoever already has a line drops it.
 --   2. One sender per line. Every addon that hears a line waits a random moment before passing it on,
 --      and stays silent if another addon passed the same line on meanwhile (same key).
 --   3. One repost per ten minutes. A line somebody repeats in chat every minute is passed on again only
@@ -44,6 +50,7 @@ local ANSWER_MAX = 25
 local ANSWER_DELAY_MIN, ANSWER_DELAY_MAX = 2, 9   -- a request is answered after a random wait
 local RETRY_PAUSE = 4              -- after the game says "not now", nothing is sent for this long
 local RELAY_DELAY_MIN, RELAY_DELAY_MAX = 1, 6      -- the random wait before a chat line is passed on
+local RELAY_SPREAD_PER_PEER, RELAY_SPREAD_MAX = 0.5, 24
 local RELAY_REPEAT = 10 * 60       -- the same line is passed on again no sooner than this
 local RELAY_STALE = 90             -- a line that waited this long in the outgoing queue is not sent
 local HEARD_KEEP = 15 * 60         -- a key is remembered at least this long
@@ -51,7 +58,12 @@ local NUDGE = 4                    -- own sending waits this much longer when a 
 local CATCHUP_COOLDOWN = 120       -- the newest lines are sent to newcomers no more often than this
 local ASK_COOLDOWN = 5 * 60        -- one player's "what is listed" is answered with chat lines this often
 local ASSEMBLY_PER_SENDER = 5
+-- The channel is shared by everybody, so it gets its own, slower pace: one message a second at most,
+-- and slower still for a minute each time the game says the channel is being sent to too fast.
+local CHANNEL_GAP_MIN, CHANNEL_GAP_MAX, CHANNEL_GAP_STEP, CHANNEL_GAP_HOLD = 1, 4, 1, 60
 local PONG_COOLDOWN = 5            -- one player's pings are answered this often
+local CITY_SECONDS = 5 * 60        -- trade chat heard this recently: the player is in a city that has it
+local CITY_HEAD_START = 5          -- how much longer an addon outside the cities waits, beyond the usual spread
 local ROUND = 45                   -- answers to one request arrive within this time of each other
 local RELAY_SAME = 30              -- two hearings of a line this close in time are the same hearing
 local CATCHUP_MAX = 20             -- chat lines sent to a player who asks what is listed
@@ -84,6 +96,8 @@ local answerDue = {}               -- distribution -> time at which the pending 
 local catchUpWanted = {}           -- distribution -> true when that answer is for a player who just arrived
 local lastCatchUp = {}             -- distribution -> when the newest lines were last sent there
 local lastAsked = {}               -- sender -> when their request was last answered with chat lines
+local channelGap, channelGapUntil, lastChannelSend = CHANNEL_GAP_MIN, 0, -CHANNEL_GAP_MAX
+local lastTradeChat = nil          -- when a line last arrived in this player's own Trade channel
 local pings = {}                   -- own ping id -> { t, dist }
 local lastPong = {}                -- sender -> when their ping was last answered
 
@@ -121,8 +135,8 @@ Sync.transport = {
     elseif U.try(rawget(_G, "IsInGroup")) then
       out[#out + 1] = "PARTY"
     end
-    -- the market channel reaches every addon user who joined it, whatever their guild
-    if ns.Compose and ns.Compose.marketChannelId() then out[#out + 1] = "CHANNEL" end
+    -- the network channel reaches every addon user on the same side, whatever their guild
+    if ns.Network.channelId() then out[#out + 1] = "CHANNEL" end
     return out
   end,
   -- Returns true when the game accepted the message for sending (that is not proof that anyone got it),
@@ -135,7 +149,7 @@ Sync.transport = {
     if type(chat) ~= "table" or type(chat.SendAddonMessage) ~= "function" then return false end
     local target
     if distribution == "CHANNEL" then
-      target = ns.Compose and ns.Compose.marketChannelId()
+      target = ns.Network.channelId()
       if not target then return false end
     end
     local call = chat.SendAddonMessage
@@ -143,7 +157,7 @@ Sync.transport = {
     local ok, result = pcall(call, Pr.PREFIX, line, distribution, target)
     if not ok then return false end
     if result == true or result == 0 or result == nil then return true end
-    if result == 3 or result == 8 or result == 11 then return "retry" end   -- throttles and lockdown
+    if result == 3 or result == 8 or result == 11 then return "retry", result end   -- throttles and lockdown
     return false
   end,
   register = function()
@@ -153,6 +167,17 @@ Sync.transport = {
     end
   end,
 }
+
+-- Called for every line that arrives in the player's own Trade channel, listing or not.
+function Sync.noteTradeChat(now)
+  lastTradeChat = now
+end
+
+-- Is this player where the trade chat is? Trade chat exists only in the cities, so whoever heard it a
+-- moment ago is standing in one, and knows first-hand what is on offer.
+function Sync.inTradeCity(now)
+  return lastTradeChat ~= nil and now - lastTradeChat <= CITY_SECONDS
+end
 
 -- Passing on trade chat between addons.
 function Sync.relaying()
@@ -216,12 +241,28 @@ function Sync.pump(now)
       q.items[q.head] = nil
       q.head = q.head + 1
     else
-      local result = Sync.transport.send(line, msg.dist, msg.logged)
+      if msg.dist == "CHANNEL" then
+        if channelGap > CHANNEL_GAP_MIN and now >= channelGapUntil then
+          channelGap = math.max(CHANNEL_GAP_MIN, channelGap - CHANNEL_GAP_STEP)
+          channelGapUntil = now + CHANNEL_GAP_HOLD
+        end
+        if now - lastChannelSend < channelGap then
+          msg.line = line
+          break                               -- too soon after the last one on the channel
+        end
+      end
+      local result, code = Sync.transport.send(line, msg.dist, msg.logged)
       if result == "retry" then
         msg.line = line                       -- the message stays first in line, as it was written
         pausedUntil = now + RETRY_PAUSE
+        if code == 8 then                     -- the game: this channel is being sent to too fast
+          channelGap = math.min(CHANNEL_GAP_MAX, channelGap + CHANNEL_GAP_STEP)
+          channelGapUntil = now + CHANNEL_GAP_HOLD
+          Sync.stats.channelSlowed = (Sync.stats.channelSlowed or 0) + 1
+        end
         break
       end
+      if msg.dist == "CHANNEL" then lastChannelSend = now end
       q.items[q.head] = nil
       q.head = q.head + 1
       tokens = tokens - 1
@@ -278,7 +319,7 @@ function Sync.hello(now, force, only)
       -- login, joining a group: say hello and ask once for what is listed
       if now - (lastHello[dist] or 0) >= 30 then
         lastHello[dist] = now
-        enqueue(Pr.hello(nextId(), ns.VERSION), dist)
+        enqueue(Pr.hello(nextId(), ns.VERSION, Sync.inTradeCity(now)), dist)
       end
       if now - (lastRequest[dist] or 0) >= REQUEST_COOLDOWN then
         lastRequest[dist] = now
@@ -289,7 +330,7 @@ function Sync.hello(now, force, only)
       -- without anybody asking, so traffic grows with the number of listings, not with the number of players
       -- squared.
       lastHello[dist] = now
-      enqueue(Pr.hello(nextId(), ns.VERSION), dist)
+      enqueue(Pr.hello(nextId(), ns.VERSION, Sync.inTradeCity(now)), dist)
       Sync.reannounce(dist, now)
     end
   end
@@ -317,9 +358,12 @@ end
 function Sync.answerNow(dist, now)
   lastAnswer[dist] = now
   -- a hello first: a player with nothing listed is still heard, and that is what makes the others' mode
-  -- COMMUNITY
-  lastHello[dist] = now
-  enqueue(Pr.hello(nextId(), ns.VERSION), dist)
+  -- COMMUNITY. Not on the network channel: there everybody would say it at once, and the regular hello
+  -- every few minutes is enough.
+  if dist ~= "CHANNEL" or now - (lastHello[dist] or 0) >= HELLO_INTERVAL then
+    lastHello[dist] = now
+    enqueue(Pr.hello(nextId(), ns.VERSION, Sync.inTradeCity(now)), dist)
+  end
   if Sync.sharing() then
     local n = 0
     for _, l in ipairs(Store.own()) do
@@ -369,6 +413,22 @@ local function peersOn(dist, now)
   return false
 end
 
+-- How many addons were heard on this distribution lately.
+local function peerCountOn(dist, now)
+  local n = 0
+  for _, p in pairs(Sync.peers) do
+    if p.via and p.via[dist] and now - p.via[dist] <= PEER_WINDOW then n = n + 1 end
+  end
+  return n
+end
+
+-- The longest a line waits before it is passed on. With more addons listening, more of them hear the same
+-- line, so the wait is spread wider and one of them is clearly first. A listing lives for an hour: half a
+-- minute costs nothing.
+local function spread(dist, now, base)
+  return base + math.min(RELAY_SPREAD_MAX, peerCountOn(dist, now) * RELAY_SPREAD_PER_PEER)
+end
+
 local function holdBack(key, dist)
   local p = pendingRelay[key]
   if not p or not p.dists[dist] then return end
@@ -405,7 +465,7 @@ function Sync.heardInChat(sender, kind, text, now)
     if not (dist == "CHANNEL" and kind == "market") and peersOn(dist, now)
         and now - (rec.relayed[dist] or -RELAY_REPEAT) >= RELAY_REPEAT then
       schedule(key, dist, { sender = sender, kind = kind, text = compacted, at = now },
-        now + RELAY_DELAY_MIN + math.random() * (RELAY_DELAY_MAX - RELAY_DELAY_MIN))
+        now + RELAY_DELAY_MIN + math.random() * (spread(dist, now, RELAY_DELAY_MAX) - RELAY_DELAY_MIN))
     end
   end
 end
@@ -448,12 +508,14 @@ function Sync.passOnDue(now)
   end
 end
 
--- For a player who just arrived: the newest trade messages this addon heard in chat itself. They wait a
--- random moment like any other line, so when several addons answer, each line still goes out once.
+-- For a player who just arrived: the newest trade messages this addon knows, whether it heard them in chat
+-- itself or got them from another addon. Each carries the time it stood in chat, however many addons it
+-- has been through. They wait a random moment like any other line, so when several addons answer, each
+-- line still goes out once; and everybody else in reach who missed a line gets it too.
 function Sync.catchUp(dist, now)
   local rows, seenKey = {}, {}
   for _, l in ipairs(Store.all()) do
-    if l.origin == C.ORIGIN.CHAT and not l.relayed_by and l.source_kind and l.original_message
+    if l.origin == C.ORIGIN.CHAT and not l.is_own and l.source_kind and l.original_message
         and Life.isLive(l, now) and now - (l.last_seen_at or 0) < Pr.CHAT_MAX_AGE
         and not (dist == "CHANNEL" and l.source_kind == "market") then
       local compacted = Pr.compact(l.original_message)
@@ -468,8 +530,13 @@ function Sync.catchUp(dist, now)
     end
   end
   table.sort(rows, function(a, b) return a.at > b.at end)
+  -- The cities answer first. An addon standing in a city with trade chat has the freshest and fullest
+  -- picture, so it answers within the usual spread. An addon elsewhere, which knows the lines second-hand,
+  -- waits until the cities have had their turn, and then tells only what none of them told.
+  local window = spread(dist, now, CATCHUP_DELAY_MAX)
+  local head = Sync.inTradeCity(now) and 0 or (window + CITY_HEAD_START)
   for i = 1, math.min(CATCHUP_MAX, #rows) do
-    schedule(rows[i].key, dist, rows[i].line, now + 1 + math.random() * (CATCHUP_DELAY_MAX - 1))
+    schedule(rows[i].key, dist, rows[i].line, now + head + 1 + math.random() * (window - 1))
   end
 end
 
@@ -576,6 +643,7 @@ function Sync.receive(prefix, text, distribution, sender, now, channelName)
   if distribution == "CHANNEL" then
     channelName = not U.isSecret(channelName) and U.str(channelName) or nil
     if channelName and channelName ~= ""
+        and not ns.Network.isOurs(channelName)
         and not channelName:lower():find(ns.Compose.MARKET_CHANNEL:lower(), 1, true) then
       return reject("DISTRIBUTION")
     end
@@ -598,13 +666,18 @@ function Sync.receive(prefix, text, distribution, sender, now, channelName)
   local via = peer and peer.via or {}
   via[distribution] = now
   Sync.peers[senderKey] = { name = sender, t = now, version = (msg.addonVersion or (peer and peer.version)),
-    capabilities = msg.capabilities or (peer and peer.capabilities), via = via }
+    capabilities = msg.capabilities or (peer and peer.capabilities), via = via,
+    inCity = (msg.kind == "H") and msg.inCity or (peer and peer.inCity) or nil }
+  -- an addon that passes on a line it heard in chat is, by that, in a city
+  if msg.kind == "C" and (msg.age or 99) <= 30 then Sync.peers[senderKey].inCity = true end
 
   if msg.kind == "H" then
     -- a new player: answer once, after the usual random wait, with a hello and the own listings. Every
     -- client waits a different time and answers at most once per half minute, so a login is never met
     -- by everybody at the same instant.
-    if firstTime then answer(distribution, now) end
+    -- (On the network channel nobody answers a hello: with everybody in one channel that would be a
+    -- crowd shouting back at every login.)
+    if firstTime and distribution ~= "CHANNEL" then answer(distribution, now) end
   elseif msg.kind == "Q" then
     answer(distribution, now, senderKey)
   elseif msg.kind == "P" then
@@ -666,6 +739,23 @@ function Sync.peerCount(now)
   return n
 end
 
+-- How many other players' addons were heard recently, in all and by each way they were heard:
+-- total, { GUILD = n, PARTY = n, RAID = n, CHANNEL = n, CITY = n }. A player heard two ways counts once in
+-- the total. CITY: how many of them are in a city with trade chat.
+function Sync.peerCounts(now)
+  local total, by = 0, { CITY = 0 }
+  for _, p in pairs(Sync.peers) do
+    if now - p.t <= PEER_WINDOW then
+      total = total + 1
+      if p.inCity then by.CITY = by.CITY + 1 end
+      for dist, at in pairs(p.via or {}) do
+        if now - at <= PEER_WINDOW then by[dist] = (by[dist] or 0) + 1 end
+      end
+    end
+  end
+  return total, by
+end
+
 -- "LOCAL" or "COMMUNITY". Community only when sharing is on AND another addon has actually been heard.
 function Sync.mode(now)
   if Sync.enabled() and Sync.peerCount(now) > 0 then return "COMMUNITY" end
@@ -682,6 +772,7 @@ function Sync.apply(now)
       pcall(frame.RegisterEvent, frame, "CHAT_MSG_ADDON_LOGGED")
       pcall(frame.RegisterEvent, frame, "GROUP_JOINED")
     end
+    ns.Network.want(true, now)
     Sync.hello(now, true)
   else
     if frame then
@@ -689,6 +780,7 @@ function Sync.apply(now)
       pcall(frame.UnregisterEvent, frame, "CHAT_MSG_ADDON_LOGGED")
       pcall(frame.UnregisterEvent, frame, "GROUP_JOINED")
     end
+    ns.Network.want(false, now)
     control, relayQueue = newQueue(), newQueue()
     pendingRelay, pendingCount = {}, 0
     Sync.peers = {}
@@ -704,6 +796,8 @@ function Sync.reset()
   answerDue, pausedUntil = {}, 0
   catchUpWanted, lastCatchUp, lastAsked = {}, {}, {}
   pings, lastPong = {}, {}
+  lastTradeChat = nil
+  channelGap, channelGapUntil, lastChannelSend = CHANNEL_GAP_MIN, 0, -CHANNEL_GAP_MAX
   heard, heardCount = {}, 0
   pendingRelay, pendingCount = {}, 0
   assembling, assemblingCount = {}, 0

@@ -2,7 +2,8 @@
 --
 -- One message is one line of at most 255 bytes:   <version>^<kind>^<message id>^<fields ...>
 --
---   H  hello          addon version and capabilities             (also answers "who else is here")
+--   H  hello          addon version, capabilities, and whether the player is in a city with trade chat
+--                     (also answers "who else is here")
 --                     capabilities: the message kinds this client understands, e.g. "HLDQ". A newer client
 --                     only sends a peer what that peer says it can read.
 --   L  listing        the full, current state of one of the SENDER'S OWN listings
@@ -208,8 +209,9 @@ function Pr.chatBody(body)
   return { sender = sender, kind = kind, text = text }
 end
 
-function Pr.hello(msgId, addonVersion)
-  return table.concat({ Pr.VERSION, "H", msgId, esc(addonVersion), Pr.CAPABILITIES }, SEP)
+-- `inCity`: the player is where trade chat is (a city with the Trade channel) right now.
+function Pr.hello(msgId, addonVersion, inCity)
+  return table.concat({ Pr.VERSION, "H", msgId, esc(addonVersion), Pr.CAPABILITIES, inCity and 1 or 0 }, SEP)
 end
 
 function Pr.request(msgId)
@@ -263,7 +265,8 @@ function Pr.decode(line)
   if kind == "H" then
     local caps = f[5]
     if caps and not caps:find("^%u+$") then caps = nil end
-    return { kind = "H", id = id, addonVersion = clean(f[4], 16) or "?", capabilities = caps or "HLDQ" }
+    return { kind = "H", id = id, addonVersion = clean(f[4], 16) or "?", capabilities = caps or "HLDQ",
+      inCity = f[6] == "1" }
   elseif kind == "Q" then
     return { kind = "Q", id = id }
   elseif kind == "P" then

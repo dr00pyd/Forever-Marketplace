@@ -61,6 +61,7 @@ local function onChat(event, text, sender, _, _, _, _, zoneChannelID, _, channel
   text, sender = U.str(text), U.str(sender)
   if not text or not sender or #sender > 64 then return end
   local kind, label = classify(event, channelBaseName, zoneChannelID)
+  if kind == "trade" then Sync.noteTradeChat(U.now()) end      -- the player is where the trade chat is
   local config = DB.config()
   if not kind or not config.channels[kind] then
     E.stats.skipped = E.stats.skipped + 1
@@ -241,6 +242,7 @@ local TRADE_EVENTS = { "TRADE_SHOW", "TRADE_CLOSED", "TRADE_REQUEST_CANCEL", "TR
 local function sweep()
   local now = U.now()
   if Store.tick(now) then ns.Bus.fire("LISTINGS_CHANGED") end
+  ns.Network.maintain(now)   -- joins the network channel when it is wanted, keeps it out of the chat windows
   Sync.hello(now)            -- no more often than every few minutes; keeps the player known to others
 end
 
@@ -363,6 +365,8 @@ local function slash(input)
         n = n + 1
       end
       if n == 0 then ns.Print(L.NET_NO_PEERS) end
+      local total, by = Sync.peerCounts(now)
+      ns.Print(L.NET_ACTIVE:format(total, by.CITY or 0))
       ns.Print(L.NET_COUNTS:format(st.sent, st.failed, st.received, st.rejected))
       ns.Print(L.NET_LINES:format(st.relaySent, st.relayHeld, st.relayApplied, st.relayKnown))
       if rest:lower() == "ping" then

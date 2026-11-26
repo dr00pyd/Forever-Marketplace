@@ -133,8 +133,15 @@ local function buildBadge()
     local now = U.now()
     tip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
     if Sync.mode(now) == "COMMUNITY" then
+      local total, by = Sync.peerCounts(now)
       tip:AddLine(L.MODE_COMMUNITY_TITLE, 1, 0.82, 0)
-      tip:AddLine(L.MODE_COMMUNITY_1:format(Sync.peerCount(now)), 1, 1, 1, true)
+      tip:AddLine(L.MODE_COMMUNITY_1:format(total), 1, 1, 1, true)
+      for _, way in ipairs({ { "CHANNEL", L.NET_WAY_CHANNEL }, { "GUILD", L.NET_WAY_GUILD }, { "PARTY", L.NET_WAY_GROUP },
+          { "RAID", L.NET_WAY_RAID } }) do
+        if by[way[1]] then tip:AddLine(L.MODE_COMMUNITY_WAY:format(way[2], by[way[1]]), 0.8, 0.8, 0.8) end
+      end
+      tip:AddLine(L.MODE_COMMUNITY_CITY:format(by.CITY or 0), 0.45, 0.9, 0.45)
+      tip:AddLine(Sync.inTradeCity(now) and L.MODE_YOU_CITY or L.MODE_YOU_AWAY, 0.8, 0.8, 0.8, true)
       tip:AddLine(L.MODE_COMMUNITY_2, 1, 1, 1, true)
     else
       tip:AddLine(L.MODE_TOOLTIP_TITLE, 1, 0.82, 0)
@@ -149,9 +156,26 @@ local function buildBadge()
     tip:Show()
   end)
   badge:SetScript("OnLeave", Skin.hideTooltip)
+  -- "NETWORK 12": how many other players' addons are active on the network right now
   function badge:Update()
-    self.text:SetText(Sync.mode(U.now()) == "COMMUNITY" and L.MODE_COMMUNITY or L.MODE_LOCAL)
+    local now = U.now()
+    if Sync.mode(now) == "COMMUNITY" then
+      self.text:SetText(L.MODE_NETWORK:format(Sync.peerCount(now)))
+      self.text:SetTextColor(0.45, 0.9, 0.45)
+    else
+      self.text:SetText(L.MODE_LOCAL)
+      self.text:SetTextColor(1, 0.82, 0)
+    end
   end
+  -- players come and go without a message saying so: the number is brought up to date now and then
+  badge.since = 0
+  badge:SetScript("OnUpdate", function(self, elapsed)
+    self.since = self.since + (elapsed or 0)
+    if self.since >= 10 then
+      self.since = 0
+      self:Update()
+    end
+  end)
   badge:Update()
   frame.badge = badge
 end
