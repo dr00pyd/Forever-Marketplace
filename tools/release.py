@@ -46,8 +46,7 @@ USER_AGENT = "forever-marketplace-release/1"
 def annotate(level, message):
     """On GitHub the message also becomes an annotation of the run, readable without opening the log."""
     if os.environ.get("GITHUB_ACTIONS") == "true":
-        print("::%s::%s" % (level, message.replace("%", "%25").replace("", "").replace("
-", "%0A")))
+        print("::%s::%s" % (level, message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")))
 
 
 def fail(message):
