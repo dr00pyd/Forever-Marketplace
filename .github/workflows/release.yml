@@ -4,7 +4,8 @@ name: Release
 #   vX.Y.Z          -> CurseForge Release
 #   vX.Y.Z-beta.N   -> CurseForge Beta
 # "Run workflow" (below) runs the same steps for a tag by hand; there the upload is off unless ticked.
-# The repository variable CURSEFORGE_UPLOAD=false turns the upload off for tags too (a full dry run).
+# Nothing is uploaded unless the repository variable CURSEFORGE_UPLOAD is set to true. Without it a tag
+# builds, tests and keeps the zip, and the upload step only says what it would have sent.
 on:
   push:
     tags:
@@ -80,7 +81,7 @@ jobs:
         env:
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID || secrets.CURSEFORGE_PROJECT_ID }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
-          DO_UPLOAD: ${{ (github.event_name == 'push' && vars.CURSEFORGE_UPLOAD != 'false') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
+          DO_UPLOAD: ${{ (github.event_name == 'push' && vars.CURSEFORGE_UPLOAD == 'true') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
         run: |
           flag="--dry-run"
           if [ "$DO_UPLOAD" = "true" ]; then flag=""; fi
