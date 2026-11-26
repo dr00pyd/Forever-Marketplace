@@ -4,8 +4,8 @@ name: Release
 #   vX.Y.Z          -> CurseForge Release
 #   vX.Y.Z-beta.N   -> CurseForge Beta
 # "Run workflow" (below) runs the same steps for a tag by hand; there the upload is off unless ticked.
-# Nothing is uploaded unless the repository variable CURSEFORGE_UPLOAD is set to true. Without it a tag
-# builds, tests and keeps the zip, and the upload step only says what it would have sent.
+# A release tag uploads (the repository variable CURSEFORGE_UPLOAD=false turns that off). A beta tag only
+# builds, tests and keeps the zip, unless the repository variable CURSEFORGE_UPLOAD_BETA is set to true.
 on:
   push:
     tags:
@@ -81,7 +81,7 @@ jobs:
         env:
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID || secrets.CURSEFORGE_PROJECT_ID }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
-          DO_UPLOAD: ${{ (github.event_name == 'push' && vars.CURSEFORGE_UPLOAD == 'true') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
+          DO_UPLOAD: ${{ (github.event_name == 'push' && ((steps.plan.outputs.channel == 'release' && vars.CURSEFORGE_UPLOAD != 'false') || (steps.plan.outputs.channel == 'beta' && vars.CURSEFORGE_UPLOAD_BETA == 'true'))) || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
         run: |
           flag="--dry-run"
           if [ "$DO_UPLOAD" = "true" ]; then flag=""; fi
