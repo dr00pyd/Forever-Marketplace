@@ -384,6 +384,17 @@ local function parseService(text, lower, links, ltype, prices, whose, ctx)
     copy.profession = profs[i]
     table.insert(out, i, copy)
   end
+  -- Several professions: the details are not pinned on any of them, with one exception that needs no
+  -- guessing. An enchant known by its own name belongs to Enchanting.
+  if #profs > 1 then
+    local enchants
+    for _, listing in ipairs(out) do
+      if listing.profession == "Enchanting" and not listing.service then
+        enchants = enchants or S.enchantNames(text, lower) or false
+        if enchants then listing.service = enchants end
+      end
+    end
+  end
   return out
 end
 

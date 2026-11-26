@@ -114,6 +114,30 @@ end
 -- Strict on purpose: "LF crusader strike trainer", "need recovery time" and "LF 2 more for strat" are not
 -- requests for an enchant.
 local HINT_FILLER = Lang.set("pls plz please on to my for a an the enchant in at now asap ty thx anyone someone")
+-- The enchants a message names by their own names, in the order they stand, as written: "Crusader,
+-- Spellblasting, Fiery, Lotus Claw". Only names from the list of known enchants, so nothing is guessed.
+function S.enchantNames(text, lower)
+  local found = {}
+  local names = {}
+  for _, name in ipairs(Lang.ENCHANT_NAMES) do names[#names + 1] = name end
+  table.sort(names, function(a, b) return #a > #b end)          -- "fiery weapon" before "fiery"
+  for _, name in ipairs(names) do
+    local s, e = N.findWord(lower, name)
+    if s then
+      local overlaps = false
+      for _, f in ipairs(found) do
+        if s <= f.e and e >= f.s then overlaps = true break end
+      end
+      if not overlaps then found[#found + 1] = { s = s, e = e } end
+    end
+  end
+  if #found == 0 then return nil end
+  table.sort(found, function(a, b) return a.s < b.s end)
+  local out = {}
+  for i, f in ipairs(found) do out[i] = text:sub(f.s, f.e) end
+  return N.cut(table.concat(out, ", "), C.MAX_NAME_LEN)
+end
+
 local HINT_STATS = Lang.set("agi agility str strength stam stamina int intellect spirit spi sp spellpower healing stats speed haste armor defense")
 function S.enchantHint(lower)
   local slots = {}
