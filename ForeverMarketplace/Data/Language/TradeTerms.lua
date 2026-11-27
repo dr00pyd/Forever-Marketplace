@@ -14,7 +14,7 @@ end
 ns.Lang.set = set
 
 -- Words that never start or end an item name. Inside a name they are kept ("Bag of Tricks").
-Terms.EDGE_NOISE = set([[pst me whisper msg message please pls plz cheap cheapest cheaper for at only just each ea
+Terms.EDGE_NOISE = set([[lvl level pst me whisper msg message please pls plz cheap cheapest cheaper for at only just each ea
   my your some any a an asap now fast quick quickly thanks thx ty good great nice offer offers info more details
   mail can will also or best online here in if on with w hmu paying pay sale price prices per all got have i im
   is are it them these those this that and to tell need want wanted lots lot of bunch few several many stock

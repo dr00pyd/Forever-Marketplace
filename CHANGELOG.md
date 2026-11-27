@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.1 (2026-11-27): 4k of water is not 4000 gold
+
+- **Fixed a wrong price:** "Selling lvl 55[4k] Water (6 stacks 1g)" was shown as something for sale at
+  4000 gold. A number with "k" that measures something (water, mana, health) is not a price. "WTS [item] 4k"
+  is still 4000 gold.
+- Written in mocking capitals ("WtB aRcAnItE cD 15g") is not a listing, and neither are trade words that
+  somebody quotes ('We get it, you "WTB ARCANITE CD 15g"').
+- A price list ("Crusader(12g), OH Wisdom(5g), ... All Neck enchants(3g)") gives one listing per entry,
+  each with its own price, and all of them under Enchanting.
+- "LF 25 AGI on 2h my mats + tip": the materials are the customer's. They were shown as the crafter's.
+- Offers: "Unlocking all lockboxes - tips appreciated - Pm for invite"; an offer told as a story ("A
+  wandering enchanter ... Your materials, my craft. Whisper me").
+- Requests: "can a mage help me with a darna port please?".
+- The tests now keep every line taken from real chat logs (252 so far) read the way it was corrected to: a
+  rule added for a new line cannot undo an old one unnoticed.
+
 ## 0.5.0 (2026-11-26): the network
 
 The parts between addons are tested offline only, with simulated players. They have not yet been run

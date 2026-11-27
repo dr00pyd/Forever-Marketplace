@@ -167,6 +167,15 @@ end
 -- True when the amount at position i is a comparison, not this listing's asking price:
 -- "cheaper than AH (6g)", "ah is 42g", "paid 300g".
 local plusSomethingElse
+-- "lvl 55[4k] Water", "4k mana", "2k hp": a number with "k" that measures something. Not gold.
+local MEASURED = { water = true, mana = true, hp = true, health = true, dps = true, xp = true, exp = true,
+  armor = true, heal = true, healing = true, hps = true }
+local function isMeasure(lower, i, e)
+  if not lower:sub(i, e):find("^%d+[%.,]?%d*%s*k$") then return false end
+  local word = lower:sub(e + 1, e + 16):match("^[%]%)%s]*(%a+)")
+  return word ~= nil and MEASURED[word] == true
+end
+
 local function isReference(lower, i)
   local before = lower:sub(math.max(1, i - 16), i - 1)
   for _, phrase in ipairs(Lang.Price.NOT_ASKING_BEFORE) do
@@ -236,7 +245,7 @@ function P.find(lower)
         out[#out + 1] = {
           s = i, e = e, copper = copper, max = maxCopper,
           ptype = ptype or C.PRICE.UNSPECIFIED, negotiable = neg,
-          reference = isReference(lower, i) or plusSomethingElse(lower, e),
+          reference = isReference(lower, i) or plusSomethingElse(lower, e) or isMeasure(lower, i, e),
         }
         pos = e + 1
         handled = true

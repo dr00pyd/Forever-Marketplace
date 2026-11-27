@@ -305,6 +305,25 @@ def main():
         if failures:
             hard_fail = True
 
+    # Lines that were read from a chat log, corrected and stored with the reading they must have ("locked"):
+    # every one of them must still be read fully right. A rule added for a new line must never undo an
+    # old one without anybody noticing.
+    locked = [r for p in sorted(glob.glob(os.path.join(HERE, "corpus-real", "*.jsonl")))
+              for r in load_corpus(p) if r.get("seen_in_paste") and (r.get("batch") or 0) >= 8]
+    undone = []
+    for r in locked:
+        m, _ = evaluate(parse, [r])
+        if (m["false_positive"] or m["false_negative"] or m["wrong_price"] or m["listings_spurious"]
+                or m["listings_fully_correct"] != m["listings_expected"]):
+            undone.append(r["msg"])
+    if locked:
+        report["locked"] = {"lines": len(locked), "undone": len(undone)}
+        print("\n== locked lines: %d, no longer read as they were: %d" % (len(locked), len(undone)))
+        for msg in undone[:args.show_errors]:
+            print("   - %s" % msg[:150])
+        if undone:
+            hard_fail = True
+
     if not args.no_write:
         out_dir = os.path.join(HERE, "results")
         os.makedirs(out_dir, exist_ok=True)

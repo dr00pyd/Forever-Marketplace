@@ -8,7 +8,7 @@ private notes about players and see what has been asked for an item before.
 It works on its own. No other program, no account, no website and no internet connection outside the game
 are needed.
 
-Status: **0.5.0, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
+Status: **0.5.1, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
 reputation and sharing are new and still being tested in the game, so expect rough edges and please report
 what you find (see `SUPPORT.md`).
 

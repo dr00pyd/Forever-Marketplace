@@ -349,4 +349,51 @@ function T.prices_with_extras_cooldowns_for_sale_and_asking_for_money()
   FM.eq(two.listings[2].price_copper, 7000, "the second with its own")
 end
 
+-- from the first chat log after 0.5.0 (2026-11-27)
+function T.measures_mockery_and_quoted_words()
+  local mage = parse("Selling Mage-Services: I'll teleport you to Stormwind, Darnassus, Ironforge for 1g - "
+    .. "Selling lvl 55[4k] Water(6 Stacks 1g) /w me :)")
+  for _, l in ipairs(mage.listings) do
+    FM.ok((l.price_copper or 0) <= 10000, "4k is the size of the water, never a price of 4000 gold")
+    FM.ok(l.item_name ~= "lvl", "and lvl is not something for sale")
+  end
+  FM.eq(mage.listings[1].profession, "Portal", "the portals are offered")
+  FM.eq(one("WTS " .. link(873, "Staff of Jordan") .. " 4k").price_copper, 40000000, "4k after an item is still 4000 gold")
+  FM.eq(parse("WtB aRcAnItE cD 15g").isAd, false, "mocking capitals")
+  FM.eq(one("WTB ARCANITE CD 15g").price_copper, 150000, "the real one is read")
+  FM.eq(one("Wtb Arcanite Cd 15g").price_copper, 150000, "ordinary capitals are ordinary")
+  FM.eq(parse('We get it, you "WTB ARCANITE CD 15g"').isAd, false, "quoting somebody is not trading")
+  FM.eq(one('"WTB ARCANITE CD 15g"').price_copper, 150000, "a whole message in quotes is still a message")
+  FM.eq(one('LFW enchanting crusader 5g "/w inv" for auto invite').price_copper, 50000, "quotes after the offer")
+  local rp = one("The arcane whispers to those who listen... A wandering enchanter, I weave magic into your "
+    .. "weapons and armor. Your materials, my craft. Whisper me before I move on!")
+  FM.eq(rp.type, "SERVICE_OFFER", "an offer told as a story")
+  FM.eq(rp.materials, "CUSTOMER", "the customer's materials")
+end
+
+-- from the second chat log after 0.5.0 (2026-11-27)
+function T.price_lists_named_services_and_my_mats()
+  local list = parse("LFW (Your mats) Crusader(12g), OH Wisdom(5g), 9Int Bracers (5g), All Neck enchants(3g), "
+    .. "FieryWeapon(2g)")
+  FM.ok(#list.listings >= 4, "a price list gives one listing per entry")
+  local byPrice = {}
+  for _, l in ipairs(list.listings) do
+    FM.eq(l.profession, "Enchanting", "every entry is the enchanter's, also those before the craft is named")
+    FM.eq(l.materials, "CUSTOMER", "the customer's materials")
+    byPrice[l.service or "?"] = l.price_copper
+  end
+  FM.eq(byPrice["Crusader"], 120000, "each entry keeps its own price")
+  FM.eq(byPrice["FieryWeapon"], 20000, "the last one too")
+  local known = parse("LFW Crusader 12g, Fiery 2g")
+  FM.eq(known.listings[1] and known.listings[1].profession, "Enchanting", "a list of known enchants is an enchanter's list")
+  local unlock = one("Unlocking all lockboxes - tips appreciated :) - IRONFORGE ONLY! - Pm for invite.")
+  FM.eq(unlock.type, "SERVICE_OFFER", "a service named first, with tips and a way to get in touch")
+  FM.eq(unlock.profession, "Lockpicking", "lockpicking")
+  FM.eq(parse("unlocking the gate needs a key, pm me if you know where it drops, will tip").isAd, false, "not an offer")
+  FM.eq(one("LF 25 AGI on 2h my mats + tip").materials, "CUSTOMER", "my mats are mine, whatever follows")
+  FM.eq(one("LFW enchanting, mats + tip").materials, "CUSTOMER", "an offer: mats + tip are the customer's")
+  FM.eq(one("can a mage help me with a darna port please?").profession, "Portal", "can a mage ...")
+  FM.eq(parse("can a warrior tank this dungeon?").isAd, false, "a question about the game")
+end
+
 return T

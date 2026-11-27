@@ -93,7 +93,12 @@ function S.takeMaterials(lower)
       while true do
         local s, e = lower:find(w, pos, true)
         if not s then break end
-        if pass == 1 then yours = true else mine = true end
+        -- "my mats + tip": the materials are the speaker's, whatever comes after
+        local owned = pass == 1 and lower:sub(1, s - 1):find("%f[%a]my%s+$") ~= nil
+        if owned then
+          mine = true
+          s = lower:sub(1, s - 1):find("%f[%a]my%s+$")
+        elseif pass == 1 then yours = true else mine = true end
         lower = N.mask(lower, s, e)
         -- "bring your own mats (2x Small Radiant Shard + 1x Essence of Fire)": the list of materials
         -- belongs to the phrase and is not what is offered

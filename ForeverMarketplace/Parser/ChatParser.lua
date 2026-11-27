@@ -72,6 +72,19 @@ local function wantsOpened(lower)
   return box and (N.findWord(lower, "open") or N.findWord(lower, "opened") or N.findWord(lower, "unlocked")
     or N.findWord(lower, "opening"))
 end
+-- True when most neighbouring letters change between small and capital: "WtB aRcAnItE cD".
+local function mockingCapitals(text)
+  local letters, changes, upper, prev = 0, 0, 0, nil
+  for ch in text:gmatch("%a") do
+    local isUpper = ch:find("%u") ~= nil
+    letters = letters + 1
+    if isUpper then upper = upper + 1 end
+    if prev ~= nil and prev ~= isUpper then changes = changes + 1 end
+    prev = isUpper
+  end
+  if letters < 8 then return false end
+  return changes / (letters - 1) >= 0.7 and upper / letters >= 0.3 and upper / letters <= 0.7
+end
 local POSSESSIVE = { my = true, mine = true, his = true, her = true, your = true, ur = true, our = true,
   their = true }
 
@@ -786,6 +799,25 @@ local function parseSegment(text, lower, links, ltype, ctx)
           end
         end
       end
+      -- "Crusader(12g), OH Wisdom(5g), ..., All Neck enchants(3g), ...": the craft may be named late in the
+      -- list, or not at all. The entries before it are of the same craft; and a list of known enchants is
+      -- an enchanter's list.
+      local only, several
+      for _, l in ipairs(out) do
+        if l.profession then
+          if only and only ~= l.profession then several = true end
+          only = only or l.profession
+        end
+      end
+      if not only and S.enchantNames(text, rawLower) then only = "Enchanting" end
+      if only and not several then
+        for _, l in ipairs(out) do
+          if not l.profession then
+            l.profession = only
+            l.conf.service = 0.8
+          end
+        end
+      end
       if #out == 0 then out = nil end
     end
     out = out or parseService(text, lower, links, ltype, asking, whose, ctx)
@@ -829,7 +861,18 @@ function Chat.parse(raw)
     result.reason = "real_money"
     return result
   end
-  local found = I.find(lower)
+  -- wRiTtEn LiKe ThIs: somebody is being made fun of, nothing is being traded
+  if mockingCapitals(text) then
+    result.reason = "mockery"
+    return result
+  end
+  -- words inside quotation marks are somebody else's words ('We get it, you "WTB ARCANITE CD 15g"'):
+  -- a trade word there starts nothing, unless the whole message stands in quotes
+  local unquoted = lower
+  if lower:find('"', 1, true) and not lower:find('^%s*".*"%s*$') then
+    unquoted = lower:gsub('"[^"]*"', function(q) return (" "):rep(#q) end)
+  end
+  local found = I.find(unquoted)
   result.tradeLike = #found > 0
   if I.isRetracted(lower) then result.reason = "retracted" return result end
   local advert = I.looksLikeRMT(lower)
@@ -868,7 +911,7 @@ function Chat.parse(raw)
     local remarkText = lower:gsub("tips?%s+are%f[%A]", "tips"):gsub("tips?%s+is%f[%A]", "tips")
     local remark = false
     for _, w in ipairs({ "is", "are", "was", "were", "got", "took", "wants", "thanks", "thx", "ty", "lol", "gz",
-        "grats", "getting", "gone", "finally", "hit", "need", "needed", "required", "gives", "looking for",
+        "grats", "getting", "gone", "finally", "hit", "need", "needs", "needed", "required", "gives", "looking for",
         "guild", "raid" }) do
       if N.findWord(remarkText, w) then remark = true break end
     end
@@ -894,6 +937,12 @@ function Chat.parse(raw)
     if profAt and profAt <= 2 and S.PURE_SERVICE[S.findProfession(lower)]
         and (N.findWord(lower, "service") or N.findWord(lower, "services"))
         and (#prices > 0 or S.tipsOnly(lower) or I.hasContact(lower)) then
+      namedService = true
+    end
+    -- "Unlocking all lockboxes - tips appreciated :) - IRONFORGE ONLY! - Pm for invite.": a service that is
+    -- never an item, named first, with what it costs and how to get in touch
+    if not namedService and profAt and profAt <= 2 and S.PURE_SERVICE[S.findProfession(lower)]
+        and (#prices > 0 or S.tipsOnly(lower)) and I.hasContact(lower) then
       namedService = true
     end
     -- "<name>'s Enchanting Service! ... bring your mats, tips appreciated", "Blacksmithing services: ...":
@@ -929,10 +978,12 @@ function Chat.parse(raw)
       and not lower:find("^%s*no%s") and not lower:find("^%s*any")
     -- "Premium enchanting ... Just bring your mats, tips are greatly appreciated. Take a look [Enchanting]":
     -- the craft, whose materials, and what it costs
-    local termsOffer = profAt and whose and (S.tipsOnly(lower) or #prices > 0)
+    -- (also "A wandering enchanter ... Your materials, my craft. Whisper me": whose materials and how to
+    -- get in touch)
+    local termsOffer = profAt and whose and (S.tipsOnly(lower) or #prices > 0 or I.hasContact(lower))
     -- "SW - Fiery Weapon enchant (...)! Mats: ... NO TIPS needed! Help me level my enchanting skill! /w me!":
     -- the craft, "no tips needed" and how to get in touch
-    if not termsOffer and profAt and I.hasContact(lower)
+    if profAt and I.hasContact(lower)
         and (N.findWord(lower, "no tips") or N.findWord(lower, "no tip") or N.findWord(lower, "tips not needed"))
         and not N.findWord(lower, "guild") and not N.findWord(lower, "raid") then
       termsOffer = true
