@@ -215,7 +215,15 @@ function ItemInfo.tooltip(owner, l, anchor)
     tip:Hide()
     return false
   end
-  if not l.item_id then return false end
+  if not l.item_id then
+    -- an enchanter's listing that names exactly one certain enchant: that recipe's tooltip
+    local recipes = ns.Recipes and ns.Recipes.ofListing(l) or {}
+    if #recipes ~= 1 then return false end
+    tip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+    if pcall(tip.SetHyperlink, tip, "enchant:" .. recipes[1].id) then tip:Show() return true end
+    tip:Hide()
+    return false
+  end
   tip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
   local ok
   if l.item_link then ok = pcall(tip.SetHyperlink, tip, l.item_link:match("|H(.-)|h") or ("item:" .. l.item_id)) end

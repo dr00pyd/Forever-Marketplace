@@ -396,4 +396,22 @@ function T.price_lists_named_services_and_my_mats()
   FM.eq(parse("can a warrior tank this dungeon?").isAd, false, "a question about the game")
 end
 
+-- from the chat log after 0.5.1 (2026-11-27)
+function T.paying_first_gifts_and_free_lockpicking()
+  local pay = one("Paying 1g for a portal to IF, anyone?")
+  FM.eq(pay.type, "SERVICE_REQUEST", "paying, at the start, asks")
+  FM.eq(pay.profession, "Portal", "for a portal")
+  FM.eq(pay.price_copper, 10000, "at 1g")
+  local later = parse("LF enchanter for crusader, paying 5g")
+  FM.eq(#later.listings, 1, "paying later in the line is the price of the same request")
+  FM.eq(later.listings[1].price_copper, 50000, "and the price stays with it")
+  local gift = one("1 x Free " .. link(5571, "Small Silk Pack") .. " available :)")
+  FM.eq(gift.type, "SELL", "a linked item given away is on offer")
+  FM.eq(gift.price_copper, 0, "for nothing")
+  FM.eq(parse("is " .. link(5571, "Small Silk Pack") .. " available for free anywhere?").isAd, false, "a question")
+  local pick = one("LVL145 lockpick, doing it for free, just want to level up the skill")
+  FM.eq(pick.type, "SERVICE_OFFER", "doing it for free")
+  FM.eq(pick.price_copper, 0, "free")
+end
+
 return T

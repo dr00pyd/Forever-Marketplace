@@ -125,6 +125,9 @@ function GetTradeTargetItemInfo(slot) local it = FM.tradeGot and FM.tradeGot[slo
 function GetPlayerTradeMoney() return FM.tradeGaveMoney or 0 end
 function GetTargetTradeMoney() return FM.tradeGotMoney or 0 end
 function GetChannelList() return 1, "General - City", false, 2, "Trade - City", false, 5, "ForeverMarket", false end
+-- FM.spellNames: what the game answers for a spell number (nil: it does not say)
+FM.spellNames = {}
+C_Spell = { GetSpellName = function(id) return FM.spellNames[id] end }
 -- FM.channels: the custom channels the player is in (name -> number), besides ForeverMarket
 FM.channels, FM.hidden, FM.filters = {}, {}, {}
 function GetChannelName(name)

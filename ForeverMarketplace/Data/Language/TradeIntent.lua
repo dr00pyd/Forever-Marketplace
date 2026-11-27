@@ -34,7 +34,7 @@ Intent.KEYWORDS = {
   { "want to buy", "BUY", true }, { "wanting to buy", "BUY", true }, { "looking to buy", "BUY", true },
   { "buying", "BUY", true }, { "wtb", "BUY", true }, { "w.t.b", "BUY", true }, { "wtbuy", "BUY", true },
   { "wtbb", "BUY", true }, { "wbt", "BUY", true }, { "ltb", "BUY", true }, { "in search of", "BUY", true },
-  { "iso", "BUY", true }, { "buy", "BUY", false },
+  { "iso", "BUY", true }, { "buy", "BUY", false }, { "paying", "BUY", false },
   -- trading
   { "want to trade", "TRADE", true }, { "looking to trade", "TRADE", true }, { "wtt", "TRADE", true },
   { "w.t.t", "TRADE", true }, { "trading", "TRADE", false },

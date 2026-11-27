@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.2 (2026-11-28): enchants you can hover
+
+- **Enchants as links.** When an enchanter's listing names an enchant that can only be one recipe
+  ("Crusader", "Fiery Weapon", "Insight"), the details show it as a link. Hover it for the game's own
+  tooltip: what the enchant does and which materials it takes. Shift-click puts it in the chat box.
+  Bonuses that several recipes give ("+4 Stats", "25 Agi 2H", "8% Speed") are never linked.
+- A recipe is linked only when its number is certain: read from a real recipe link in chat, or confirmed
+  by the game itself. Recipes linked in chat are remembered, so more enchants become links over time.
+- "Paying 1g for a portal to IF" is a request with its price. "Paying" later in a line stays the price of
+  the same request.
+- "1 x Free [Small Silk Pack] available" is an item given away.
+- "LVL145 lockpick, doing it for free" is an offer, free of charge.
+- `/fm net` reads right with one other player.
+
+Not yet tried in the game: hovering the enchant links in the details.
+
 ## 0.5.1 (2026-11-27): 4k of water is not 4000 gold
 
 - **Fixed a wrong price:** "Selling lvl 55[4k] Water (6 stacks 1g)" was shown as something for sale at

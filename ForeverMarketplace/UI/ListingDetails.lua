@@ -125,6 +125,14 @@ function Details.lines(l, now)
   if M.isService(l) then
     if l.profession then add(L.DETAIL_PROFESSION:format(l.profession)) end
     if l.service then add(L.DETAIL_SERVICE:format(l.service)) end
+    -- the enchants the message names that are one certain recipe each, as links: hovering one opens the
+    -- game's own tooltip for it (what it does, what it takes)
+    local recipes = ns.Recipes.ofListing(l)
+    if #recipes > 0 then
+      local links = {}
+      for i, entry in ipairs(recipes) do links[i] = ns.Recipes.link(entry) end
+      add(L.DETAIL_RECIPES:format(table.concat(links, " ")))
+    end
     local mats = materialsLine(l)
     if mats then add(mats) end
   end
@@ -328,6 +336,26 @@ function Details.create(parent, host)
   local price = Skin.font(body, "OVERLAY", "GameFontHighlightLarge", "LEFT")
   price:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
   price:SetWidth(TEXT_WIDTH - 58)
+
+  -- links in the text (the enchants a listing names) show the game's own tooltip when hovered, and go
+  -- into the chat box when shift-clicked, like links anywhere in the game
+  if body.SetHyperlinksEnabled then
+    body:SetHyperlinksEnabled(true)
+    body:SetScript("OnHyperlinkEnter", function(self, link)
+      local tip = rawget(_G, "GameTooltip")
+      if not tip or type(link) ~= "string" then return end
+      tip:SetOwner(self, "ANCHOR_CURSOR")
+      if pcall(tip.SetHyperlink, tip, link) then tip:Show() else tip:Hide() end
+    end)
+    body:SetScript("OnHyperlinkLeave", Skin.hideTooltip)
+    body:SetScript("OnHyperlinkClick", function(_, _, text)
+      local shift = rawget(_G, "IsModifiedClick")
+      if type(shift) ~= "function" or not U.try(shift, "CHATLINK") then return end
+      local util = rawget(_G, "ChatFrameUtil")
+      local insert = (type(util) == "table" and util.InsertLink) or rawget(_G, "ChatEdit_InsertLink")
+      if type(insert) == "function" and type(text) == "string" then pcall(insert, text) end
+    end)
+  end
 
   -- everything below the header flows downward in one text block, so nothing can overlap
   local facts = Skin.font(body, "OVERLAY", "GameFontHighlightSmall", "LEFT")

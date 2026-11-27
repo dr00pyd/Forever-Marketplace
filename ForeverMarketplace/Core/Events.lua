@@ -101,6 +101,11 @@ end
 
 local function process(msg, now)
   E.stats.read = E.stats.read + 1
+  -- a recipe link in chat teaches the addon that recipe's number, whoever posted it and whatever they said
+  if msg.text:find("|Henchant:", 1, true) then
+    local _, _, links = ns.Normalizer.normalize(msg.text)
+    ns.Recipes.learn(links)
+  end
   local result = Parser.parse(msg.text)
   local config = DB.config()
   if config.collect then
@@ -136,6 +141,10 @@ local SOURCE_OF = { trade = "SOURCE_TRADE", general = "SOURCE_GENERAL", lfg = "S
   market = "SOURCE_MARKET", say = "SOURCE_SAY", yell = "SOURCE_YELL" }
 local function onChatLine(c, peerName, _, heardAt, sameWithin)
   if not DB.config().channels[c.kind] then return false end
+  if c.text:find("|Henchant:", 1, true) then
+    local _, _, links = ns.Normalizer.normalize(c.text)
+    ns.Recipes.learn(links)
+  end
   local result = Parser.parse(c.text)
   if not result.isAd then return false end
   E.stats.passedOn = (E.stats.passedOn or 0) + 1
@@ -294,6 +303,7 @@ local function start()
   Reviews.attach(db.players)
   TradeLog.attach(db.trades)
   Prices.attach(db.prices)
+  ns.Recipes.attach(db.recipes)
   E.applyChannels()
   for _, event in ipairs(TRADE_EVENTS) do pcall(E.frame.RegisterEvent, E.frame, event) end
   pcall(E.frame.RegisterEvent, E.frame, "CAN_LOCAL_WHISPER_TARGET_RESPONSE")

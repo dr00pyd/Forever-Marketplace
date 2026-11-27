@@ -2,7 +2,7 @@
 ## Title: Forever Marketplace
 ## Notes: Trade chat, organized. Turns WTS, WTB, WTT and LFW messages into a searchable board.
 ## Author: WoW4Ever
-## Version: 0.5.1
+## Version: 0.5.2
 ## SavedVariables: ForeverMarketplaceDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 ## AddonCompartmentFunc: ForeverMarketplace_OnCompartmentClick
@@ -47,6 +47,7 @@ Watchlist\Watchlist.lua
 Reputation\PersonalReviews.lua
 Reputation\TradeLog.lua
 Market\PriceHistory.lua
+Market\Recipes.lua
 
 UI\Skin.lua
 UI\Widgets.lua

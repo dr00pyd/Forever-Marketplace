@@ -106,6 +106,9 @@ local function resolveIntents(lower, intents)
       keep = false                 -- "LF blacksmith who can make [X]": one request, not two
     elseif not it.strong and not it.abbr and TRADE_VERB[it.word] and NEGATION[before or ""] then
       keep = false                 -- "what are you gonna do if i dont buy your LW?": not buying is not buying
+    elseif it.word == "paying" and it.s > 2 then
+      keep = false                 -- "LF enchanter, paying 5g": the price of the request, not a new one.
+                                   -- Only "Paying 1g for a portal to IF", at the start, opens a request.
     elseif it.word == "any" and i > 1 and WITHIN[before or ""] then
       keep = false                 -- "selling portals from any city to any other city": not a question
     elseif (it.word == "need" or it.word == "needs") and seg:find("^%s*to%f[%A]") then
@@ -922,8 +925,10 @@ function Chat.parse(raw)
         and (lower:find("%f[%a]lvl%s*%d+") or lower:find("%f[%a]level%s*%d+") or lower:find("%d+%s*skill")
           or lower:find("skill%s*%d+"))
         and (S.tipsOnly(lower) or whose or #prices > 0 or I.hasContact(lower) or N.findWord(lower, "will open")
-          or N.findWord(lower, "can open") or (N.findWord(lower, "opening") and P.isFree(lower))) then
-      statedSkill = true                   -- also "Lock picking level 144, opening for free, ..."
+          or N.findWord(lower, "can open")
+          or ((N.findWord(lower, "opening") or N.findWord(lower, "doing it")) and P.isFree(lower))) then
+      statedSkill = true                   -- also "Lock picking level 144, opening for free, ...",
+                                           -- "LVL145 lockpick, doing it for free, ..."
     end
     -- "professional thief opening all boxes with 300 lockpicking": the skill as a number next to the craft,
     -- and what is done with it
@@ -1001,6 +1006,22 @@ function Chat.parse(raw)
       end
       result.isAd = #result.listings > 0
       result.reason = result.isAd and "implied_offer" or "nothing_parsed"
+      return result
+    end
+    -- "1 x Free [Small Silk Pack] available :)": a linked item given away
+    if #hits > 0 and not serviceLink and #prices == 0 and P.isFree(lower) and N.findWord(lower, "available")
+        and not lower:find("?", 1, true) then
+      local ctx = { abbr = true, contact = true, intentConf = 0.5 }
+      for _, l in ipairs(parseSegment(text, lower, links, T.SELL, ctx)) do
+        l.flags.no_intent_word = true
+        if not l.price_copper then
+          l.price_copper, l.price_type = 0, C.PRICE.UNSPECIFIED
+          l.conf.price = 0.8
+        end
+        result.listings[#result.listings + 1] = finish(l)
+      end
+      result.isAd = #result.listings > 0
+      result.reason = result.isAd and "implied_gift" or "nothing_parsed"
       return result
     end
     if #prices > 0 and #hits > 0 and I.hasContact(lower) then

@@ -57,7 +57,7 @@ function DB.init()
   -- read from now on. Done once; turning it off afterwards in Settings is respected.
   if not fresh and savedDefaults < 2 then db.config.channels.general = true end
   db.config.defaultsVersion = 2
-  for _, name in ipairs({ "listings", "tombstones", "watches", "players", "trades", "prices" }) do
+  for _, name in ipairs({ "listings", "tombstones", "watches", "players", "trades", "prices", "recipes" }) do
     if type(db[name]) ~= "table" then db[name] = {} end
   end
   if type(db.seq) ~= "number" then db.seq = 0 end
