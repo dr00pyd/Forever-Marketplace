@@ -211,7 +211,12 @@ function P.find(lower)
     local numEnd = select(2, lower:find("^[%d%.,]+", i))
     local handled = false
     -- a number glued to a letter, "+", "#" or a link is not a price ("+15 agi", "t2", "x20")
-    if not (N.isLetter(prev) or prev == "+" or prev == "#" or prev == N.OPEN) then
+    -- "[Arcane Crystal] x 5 - 65g": the number after "x" is the amount, never the start of a price range
+    local amount = lower:sub(math.max(1, i - 3), i - 1):find("%f[%a]x%s*$") ~= nil
+    if amount then
+      local skip = select(2, lower:find("^[%d%.,]+", i))
+      pos = (skip or i) + 1
+    elseif not (N.isLetter(prev) or prev == "+" or prev == "#" or prev == N.OPEN) then
       local copper, e = readMoney(lower, i)
       local maxCopper
       if not copper then

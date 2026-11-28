@@ -9,7 +9,7 @@ ns.Lang.Services = {
   { key = "Lockpicking", words = { "lockpicking", "lockpick", "lockpicks", "lockboxes", "lockbox", "open boxes",
     "unlock", "unlocking", "picklock", "picklocks", "lock picking", "schlossknacken", "schliesskassetten",
     "kassetten" },
-    crafter = { "lockpicker", "locksmith" },
+    crafter = { "lockpicker", "locksmith", "picklocker", "lockpickers", "picklockers" },
     contextCrafter = { "rogue", "rogues", "voleur", "voleurs" },
     context = { "lockbox", "box", "boxes", "boxs", "open", "opening", "unlock", "coffret", "chest", "ouvrir",
       "kassette" } },

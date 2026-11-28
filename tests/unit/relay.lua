@@ -565,6 +565,41 @@ function T.on_the_channel_nobody_shouts_back_and_the_pace_is_slow()
   FM.eq(w.a.ns.ListingStore.count(), store, "addon messages from another channel are not taken")
 end
 
+-- Seen in the game: every line went out twice, on the network channel and in the guild, to one player
+-- who was in both. A line goes out once for each player.
+function T.a_player_heard_two_ways_gets_a_line_once()
+  local w = world()
+  local sent = {}
+  for _, c in ipairs(w.all) do
+    local base = c.ns.CommunitySync.transport
+    c.ns.CommunitySync.transport = {
+      distributions = function() return { "GUILD", "CHANNEL" } end,
+      register = function() end,
+      send = function(line, dist, logged)
+        if line:find("^%d+%^C%^") then sent[#sent + 1] = dist end
+        return base.send(line, dist, logged)
+      end,
+    }
+    -- everybody has been heard in both places
+    for _, other in ipairs(w.all) do
+      if other ~= c then
+        local key = c.ns.ListingModel.nameKey(other.player.first .. " " .. other.player.last)
+        local p = c.ns.CommunitySync.peers[key]
+        if p then p.via.CHANNEL = FM.now end
+      end
+    end
+  end
+  w.hears(w.a, BAG, "Seller Sam")
+  w.run(30)
+  FM.eq(#sent, 1, "one message for the line")
+  FM.eq(sent[1], "CHANNEL", "on the network channel, which reaches everybody")
+  -- a guild member who is not on the channel is still reached
+  local key = w.a.ns.ListingModel.nameKey("Carl Cedar")
+  w.a.ns.CommunitySync.peers[key].via.CHANNEL = nil
+  local reach = table.concat(w.a.ns.CommunitySync.reachFor(FM.now), ",")
+  FM.eq(reach, "CHANNEL,GUILD", "somebody heard only in the guild keeps the guild in")
+end
+
 function T.nothing_is_passed_on_when_it_is_off_or_nobody_listens()
   local w = world()
   w.as(w.a, function(ns)

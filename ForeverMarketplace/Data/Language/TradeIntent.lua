@@ -48,6 +48,9 @@ Intent.KEYWORDS = {
   { "anyone craft", "SERVICE_REQUEST", true, true }, { "who can craft", "SERVICE_REQUEST", true, true },
   { "who can make", "SERVICE_REQUEST", true, true }, { "anyone able to craft", "SERVICE_REQUEST", true, true },
   { "can someone craft", "SERVICE_REQUEST", true, true }, { "can someone make", "SERVICE_REQUEST", true, true },
+  { "anyone can craft", "SERVICE_REQUEST", true, true }, { "anyone can make", "SERVICE_REQUEST", true, true },
+  { "anyone can apply", "SERVICE_REQUEST", true, true }, { "someone can craft", "SERVICE_REQUEST", true, true },
+  { "who can craft", "SERVICE_REQUEST", true, true },
   -- decided by context: a profession makes it a service request, an item link a buy request
   { "looking for", "LF", false }, { "searching for", "LF", false }, { "lf", "LF", false }, { "need", "LF", false }, { "needs", "LF", false },
   { "any", "LF", false },

@@ -54,6 +54,8 @@ end
 -- in front of "sell" or "buy" these make it somebody else's doing, or a deal being talked over
 local TALK_SUBJECT = { you = true, u = true, they = true, he = true, she = true }
 local TRADE_VERB = { buy = true, sell = true }
+local ANY_AFTER_VERB = { opening = true, open = true, craft = true, crafting = true, make = true, making = true,
+  doing = true, apply = true, applying = true, enchant = true, enchanting = true, unlock = true, unlocking = true }
 local WITHIN = { from = true, to = true, ["in"] = true, of = true, ["for"] = true, at = true, with = true }
 -- ("don't" ends in "t" once the apostrophe has split it)
 local NEGATION = { dont = true, t = true, ["not"] = true, wont = true, didnt = true, never = true, cant = true }
@@ -111,6 +113,8 @@ local function resolveIntents(lower, intents)
                                    -- Only "Paying 1g for a portal to IF", at the start, opens a request.
     elseif it.word == "any" and i > 1 and WITHIN[before or ""] then
       keep = false                 -- "selling portals from any city to any other city": not a question
+    elseif it.word == "any" and before and ANY_AFTER_VERB[before] then
+      keep = false                 -- "Opening ANY lockbox in Stormwind": what is offered, not a question
     elseif (it.word == "need" or it.word == "needs") and seg:find("^%s*to%f[%A]") then
       keep = false                 -- "LF Blacksmith needs to put my [Mithril Spurs] ...": part of the request
     elseif not it.strong and not it.abbr and (TALK_SUBJECT[before or ""]
@@ -128,6 +132,17 @@ local function resolveIntents(lower, intents)
       local prof = S.findProfession(seg)
       local hasLink = seg:find(N.OPEN, 1, true) ~= nil
       local open = Lang.Intent.OPEN_QUESTION[it.word]
+      -- "LOCKPICKER LF!!!": the request word at the end, the craft before it
+      if not prof and seg:find("^[%s%p]*$") and it.s > 1 then prof = S.findProfession(lower:sub(1, it.s - 1)) end
+      -- "LF someone to craft steam tank controller": the thing names its craft
+      if not prof and not hasLink and (N.findWord(seg, "craft") or N.findWord(seg, "make") or N.findWord(seg, "apply")
+          or N.findWord(seg, "crafter")) then
+        local craft = S.craftOf(seg)
+        if craft then
+          prof = craft
+          it.profHint = craft
+        end
+      end
       -- "anybody got 3 silver for me (new cooking recipe)": asks for money, not for a crafter
       if open and prof and (seg:find("^%s*got%f[%A]") or N.findWord(seg, "spare")) and #P.find(seg) > 0 then
         prof = nil
@@ -142,7 +157,7 @@ local function resolveIntents(lower, intents)
       if prof then
         it.type = T.SERVICE_REQUEST
         it.conf = 0.9
-      elseif hasLink and wantsOpened(seg) then
+      elseif wantsOpened(seg) then
         it.type = T.SERVICE_REQUEST        -- "can anyone open [Strong Iron Lockbox]": a box and "open"
         it.conf = 0.85
         it.profHint = "Lockpicking"
@@ -154,7 +169,9 @@ local function resolveIntents(lower, intents)
             or seg:find("%f[%a]water%s+pl[sz]%a*[%s%p]*$") or seg:find("%f[%a]food%s+pl[sz]%a*[%s%p]*$")) then
         it.type = T.BUY                    -- "LF 55 mage water": what mages hand out, asked for by name
         it.conf = 0.7
-      elseif not hasLink and not open and it.word ~= "need" and it.word ~= "needs" and S.enchantHint(seg) then
+      elseif not hasLink and it.word ~= "need" and it.word ~= "needs"
+          and (S.enchantHint(seg) or (open and S.enchantHint((seg:gsub("^%s*with%s+", ""))))) then
+        -- also "anyone with 25 agility on wep?"
         it.type = T.SERVICE_REQUEST        -- "LF Revelation", "LF +3 stats on chest"
         it.conf = 0.8
         it.profHint = "Enchanting"
@@ -418,6 +435,12 @@ local function parseService(text, lower, links, ltype, prices, whose, ctx)
   if not prof and ctx and ctx.profHint then
     prof = ctx.profHint
     l.conf.service = 0.8
+  end
+  -- no craft named: the thing to be made names it ("[Sageblade]" -> Blacksmithing), or a list of known
+  -- enchants ("lfw weap: fiery, insight, recovery") is an enchanter's
+  if not prof then
+    prof = S.craftOf(N.lower(text)) or (S.enchantNames(text, N.lower(text)) and "Enchanting") or nil
+    if prof then l.conf.service = 0.75 end
   end
   l.profession = prof
   if #profs > 1 then
@@ -736,13 +759,19 @@ local function parseSegment(text, lower, links, ltype, ctx)
       asService = true
     elseif prof and S.PURE_SERVICE[prof] and not It.hasItemWord(lower) then
       asService = true
+    elseif (prof == "Summon" or prof == "Portal") and itemLinks == 0 then
+      asService = true                     -- "WTB sleeping bag summons": a summon is never goods
+    elseif ltype == T.BUY and itemLinks == 0 and not prof
+        and (rawLower:find("%f[%a]cd%f[%A]") or N.findWord(rawLower, "cooldown")) and S.craftOf(rawLower) then
+      asService = true                     -- "WTB CD Etoffe lunaire": the cooldown of a craft
+      ctx.profHint = ctx.profHint or S.craftOf(rawLower)
     elseif prof and S.PURE_SERVICE[prof] and (N.findWord(rawLower, "service") or N.findWord(rawLower, "services")) then
       asService = true                     -- "WTB sleeping bag summon service": called a service, so it is one
     elseif itemLinks > 0 and not prof
         and (rawLower:find("%f[%a]cd%f[%A]") or N.findWord(rawLower, "cooldown")) then
       asService = true                     -- "WTB [Arcanite Bar] cooldown", "WTS [Arcanite Bar] CD": the
                                            -- making of it, not the bar
-      ctx.profHint = ctx.profHint or (lower:find("mooncloth", 1, true) and "Tailoring" or "Alchemy")
+      ctx.profHint = ctx.profHint or ((S.craftOf(rawLower) == "Tailoring") and "Tailoring" or "Alchemy")
     elseif prof and (rawLower:find("%f[%a]cd%f[%A]") or N.findWord(rawLower, "cooldown")) then
       asService = true                     -- "WTB arcanite transmute CD": the cooldown, not an item
     elseif ltype == T.BUY and (N.findWord(lower, "crafter") or (itemLinks > 0 and (N.findWord(rawLower, "craft")
@@ -976,6 +1005,7 @@ function Chat.parse(raw)
     -- "Locked chests? No problem! Rogue available for lockpicking! ... whisper me, tips welcome": the
     -- craft, being available, how to get in touch and a term of the deal.
     local there = N.findWord(lower, "available") or N.findWord(lower, "at the moment") or N.findWord(lower, "atm")
+      or N.findWord(lower, "dispo")
     -- (a profession link the game gives no number for stands in the text as the profession's name)
     local availableOffer = there and profAt
       and (profAt <= 3 or (I.hasContact(lower) and (S.tipsOnly(lower) or #prices > 0 or whose)))
@@ -994,12 +1024,44 @@ function Chat.parse(raw)
       termsOffer = true
       availableOffer = availableOffer or true      -- "needed" there is part of the offer, not a remark
     end
-    if (freeOffer or availableOffer or not remark) and (statedSkill or namedService or freeOffer or availableOffer
-          or termsOffer or (serviceLink and (#prices > 0 or whose)))
+    -- "Opening all lockboxes!", "OPENING LOCKBOXES IN IF", "Opening Portals to Stormwind ... Tips welcome",
+    -- "Making 55 lvl waters and portals": doing a service that is never goods, said as a statement
+    local doingOffer, offerHint = false, nil
+    local doing = N.findWord(lower, "opening") or N.findWord(lower, "making") or N.findWord(lower, "doing")
+      or N.findWord(lower, "unlocking")
+    -- (what is done must be named: "unlocking the gate needs a key" offers nothing)
+    local boxes = lower:find("boxes", 1, true) or lower:find("lockbox", 1, true) or N.findWord(lower, "chests")
+    local portals = N.findWord(lower, "portals") or N.findWord(lower, "portal") or N.findWord(lower, "ports")
+    if doing and (boxes or portals)
+        and not lower:find("?", 1, true) and not N.findWord(lower, "lf") and not N.findWord(lower, "wtb")
+        and not N.findWord(lower, "guild") and not N.findWord(lower, "raid") then
+      doingOffer = true
+      if not profAt then offerHint = boxes and "Lockpicking" or "Portal" end
+    end
+    -- "Enchant shield +9 stamina dm me!", "FIERY WEAPON on your weapon 5 gold dm me!": an enchant named first,
+    -- and how to get in touch
+    local firstEnchant = (S.enchantNames(text, lower) or ""):match("^[^,]+")
+    local opensWithEnchant = firstEnchant ~= nil and firstEnchant ~= ""
+      and lower:find("^%s*" .. (N.lower(firstEnchant):gsub("%p", "%%%0"))) ~= nil
+    if (lower:find("^%s*enchant%s+%a") or (opensWithEnchant and S.findProfession(lower) == nil))
+        and I.hasContact(lower) and not lower:find("?", 1, true) then
+      doingOffer = true
+      offerHint = "Enchanting"
+    end
+    -- "[Enchanting] 300! - All Neck enchants ...", "[Enchanting] @IF mailbox. Can do: Fiery, Revelation",
+    -- "FREE [Enchant Cloak - Superior Defense] got 5", "Leveling enchanting. If you want [Enchant ...]":
+    -- the craft's own link with what is on offer
+    if serviceLink and not lower:find("?", 1, true)
+        and (S.enchantNames(text, lower) or N.findWord(lower, "can do") or lower:find("^%s*free%s")
+          or lower:find("%f[%d]%d%d%d%f[%D]") or N.findWord(lower, "leveling") or N.findWord(lower, "levelling")) then
+      doingOffer = true
+    end
+    if (freeOffer or availableOffer or doingOffer or not remark) and (statedSkill or namedService or freeOffer
+          or availableOffer or doingOffer or termsOffer or (serviceLink and (#prices > 0 or whose)))
         and (availableOffer or not lower:find("?", 1, true)) then
       -- "[Tribal Leatherworking][Hide of the Wild] Your mats": a crafter showing what they make
       result.tradeLike = true
-      local ctx = { abbr = true, contact = true, intentConf = 0.6 }
+      local ctx = { abbr = true, contact = true, intentConf = 0.6, profHint = offerHint }
       for _, l in ipairs(parseSegment(text, lower, links, T.SERVICE_OFFER, ctx)) do
         l.flags.no_intent_word = true
         result.listings[#result.listings + 1] = finish(l)

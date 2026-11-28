@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.3 (2026-11-28): from 1156 lines of trade chat
+
+The biggest collection so far: 1156 new lines from Stormwind and Ironforge. Of the clear listings in it,
+79 % were read fully right at first; now 91 %.
+
+- **Fixed a wrong price:** "[Arcane Crystal] x 5 - 65g" was read as a range from 5g. A number after "x" is
+  the amount.
+- Offers said without a trade word: "Opening all lockboxes!", "rogue opening lockboxes up to lvl 150",
+  "Opening Portals to Stormwind, Ironforge or Darnassus! Tips welcome", "Enchant shield +9 stamina dm me!",
+  "FIERY WEAPON on your weapon 5 gold dm me!", "FREE [Enchant Cloak - Superior Defense] got 5",
+  "[Enchanting] 300! - All Neck enchants ...", "[Enchanting] @IF mailbox. Can do: Fiery, Revelation".
+- "Opening ANY lockbox in Stormwind" is an offer; it was read as a question.
+- Requests: "anyone can craft thorium shield spike ?" (it was read as an offer), "LOCKPICKER LF!!!",
+  "[Mithril Lockbox] anyone to open?", "anyone with 25 agility on wep?", "LF greater agility gloves",
+  "LF CRUSADER ENC", "WTB sleeping bag summons".
+- A thing to be made names its craft: [Sageblade] and the shield spikes are Blacksmithing, [Devilsaur
+  Leggings] Leatherworking, mooncloth Tailoring, rough dynamite Engineering. A list of known enchants is an
+  enchanter's, also when the craft is not named.
+- Between addons: a trade line goes out once for each player. It went out both in the network channel and
+  in the guild to a player who was in both.
+
 ## 0.5.2 (2026-11-28): enchants you can hover
 
 - **Enchants as links.** When an enchanter's listing names an enchant that can only be one recipe

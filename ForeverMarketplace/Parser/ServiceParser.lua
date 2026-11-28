@@ -118,7 +118,7 @@ end
 -- An enchant named without the word "enchant": a known enchant name, or a bonus with the slot it goes on.
 -- Strict on purpose: "LF crusader strike trainer", "need recovery time" and "LF 2 more for strat" are not
 -- requests for an enchant.
-local HINT_FILLER = Lang.set("pls plz please on to my for a an the enchant in at now asap ty thx anyone someone")
+local HINT_FILLER = Lang.set("pls plz please on to my for a an the enchant enc ench in at now asap ty thx anyone someone")
 -- The enchants a message names by their own names, in the order they stand, as written: "Crusader,
 -- Spellblasting, Fiery, Lotus Claw". Only names from the list of known enchants, so nothing is guessed.
 function S.enchantNames(text, lower)
@@ -143,6 +143,18 @@ function S.enchantNames(text, lower)
   return N.cut(table.concat(out, ", "), C.MAX_NAME_LEN)
 end
 
+local HINT_SIZE = Lang.set("minor lesser greater superior major")
+-- The craft of a thing named in the text ("[Sageblade]", "thorium shield spike"), or nil.
+function S.craftOf(lower)
+  for name, prof in pairs(Lang.CRAFTED_BY) do
+    if N.findWord(lower, name) then return prof end
+  end
+  for _, name in ipairs(S.linkNames or {}) do
+    if Lang.CRAFTED_BY[name] then return Lang.CRAFTED_BY[name] end
+  end
+  return nil
+end
+
 local HINT_STATS = Lang.set("agi agility str strength stam stamina int intellect spirit spi sp spellpower healing stats speed haste armor defense")
 function S.enchantHint(lower)
   local slots = {}
@@ -165,6 +177,19 @@ function S.enchantHint(lower)
       local s = N.findWord(lower, lead .. slot)
       local before = s and lower:sub(1, s - 1):match("(%a+)%s*$")
       if before and HINT_STATS[before] then return true end
+    end
+  end
+  -- "LF greater agility gloves", "+7 stam bracers": the bonus right before the slot, and nothing else
+  do
+    local rest = lower:gsub("^%s*%+?%d*%s*", "")
+    local words = {}
+    for w in rest:gmatch("[%a']+") do words[#words + 1] = w end
+    if #words >= 2 and #words <= 4 and slots[words[#words]] and HINT_STATS[words[#words - 1]] then
+      local only = true
+      for i = 1, #words - 2 do
+        if not (HINT_SIZE[words[i]] or HINT_FILLER[words[i]]) then only = false end
+      end
+      if only then return true end
     end
   end
   -- the request opens with the bonus, and says where it goes: "+3 stats on chest"

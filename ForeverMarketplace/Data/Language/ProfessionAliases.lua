@@ -12,6 +12,26 @@ ns.Lang = ns.Lang or {}
 ns.Lang.ENCHANT_NAMES = { "crusader", "fiery weapon", "fiery wep", "fiery", "lifestealing", "lifesteal",
   "revelation", "recovery", "insight", "lotus claw", "icy chill", "unholy weapon", "demonslaying",
   "spellblasting", "healing power", "spell power", "spellpower" }
+-- Things players ask to have made, and the craft that makes them (seen in Forever's trade chat). Used only
+-- to name the craft of a request or offer that names the thing and not the craft.
+ns.Lang.CRAFTED_BY = {
+  ["sageblade"] = "Blacksmithing", ["lionheart helm"] = "Blacksmithing", ["stalwart helm"] = "Blacksmithing",
+  ["breastplate of salvation"] = "Blacksmithing", ["stronghold gauntlets"] = "Blacksmithing",
+  ["arcanite reaper"] = "Blacksmithing", ["arcanite rod"] = "Blacksmithing",
+  ["thorium shield spike"] = "Blacksmithing", ["thorium spike shield"] = "Blacksmithing",
+  ["mithril shield spike"] = "Blacksmithing", ["mithril spurs"] = "Blacksmithing", ["iron shield spike"] = "Blacksmithing",
+  ["shining silver breastplate"] = "Blacksmithing",
+  ["devilsaur leggings"] = "Leatherworking", ["devilsaur gauntlets"] = "Leatherworking",
+  ["black dragonscale helm"] = "Leatherworking", ["hide of the wild"] = "Leatherworking",
+  ["living crown"] = "Leatherworking", ["dawn armor"] = "Leatherworking", ["ironfeather leggings"] = "Leatherworking",
+  ["ironfeather breastplate"] = "Leatherworking", ["timbermaw tunic"] = "Leatherworking",
+  ["mantle of the timbermaw"] = "Tailoring", ["felcloth gloves"] = "Tailoring", ["mooncloth gloves"] = "Tailoring",
+  ["mooncloth bag"] = "Tailoring", ["robe of the archmage"] = "Tailoring", ["robe of winter night"] = "Tailoring",
+  ["gloves of spell mastery"] = "Tailoring", ["mooncloth"] = "Tailoring", ["etoffe lunaire"] = "Tailoring",
+  ["mondstoff"] = "Tailoring",
+  ["rough dynamite"] = "Engineering", ["steam tank controller"] = "Engineering",
+}
+
 -- "+3 stats on chest", "+5 agi to neck", "8% speed on boots": a bonus and where it goes
 ns.Lang.ENCHANT_SLOTS = { "chest", "cloak", "back", "boots", "feet", "gloves", "hands", "bracer", "bracers",
   "wrist", "wrists", "weapon", "wep", "2h", "2her", "1h", "sword", "staff", "shield", "neck", "necklace", "ring",

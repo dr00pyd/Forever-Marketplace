@@ -413,6 +413,33 @@ local function peersOn(dist, now)
   return false
 end
 
+-- The distributions a chat line must go out on to reach every addon that was heard, and no more. The
+-- network channel first: it reaches the most. A guild or group is used only for somebody who is not
+-- also heard on a distribution already chosen (seen in the game: every line went out twice, on the
+-- channel and in the guild, to the same player).
+local ORDER = { CHANNEL = 1, GUILD = 2, RAID = 3, PARTY = 4 }
+function Sync.reachFor(now, skip)
+  local dists = {}
+  for _, dist in ipairs(Sync.transport.distributions()) do
+    if dist ~= skip then dists[#dists + 1] = dist end
+  end
+  table.sort(dists, function(a, b) return (ORDER[a] or 9) < (ORDER[b] or 9) end)
+  local covered, out = {}, {}
+  for _, dist in ipairs(dists) do
+    local adds = false
+    for key, p in pairs(Sync.peers) do
+      if not covered[key] and p.via and p.via[dist] and now - p.via[dist] <= PEER_WINDOW then adds = true end
+    end
+    if adds then
+      out[#out + 1] = dist
+      for key, p in pairs(Sync.peers) do
+        if p.via and p.via[dist] and now - p.via[dist] <= PEER_WINDOW then covered[key] = true end
+      end
+    end
+  end
+  return out
+end
+
 -- How many addons were heard on this distribution lately.
 local function peerCountOn(dist, now)
   local n = 0
@@ -460,10 +487,9 @@ function Sync.heardInChat(sender, kind, text, now)
   local key = Pr.chatKey(sender, compacted)
   local rec = known(key, now)
   rec.localAt = now
-  for _, dist in ipairs(Sync.transport.distributions()) do
-    -- a line written in the market channel is already seen by everybody in that channel
-    if not (dist == "CHANNEL" and kind == "market") and peersOn(dist, now)
-        and now - (rec.relayed[dist] or -RELAY_REPEAT) >= RELAY_REPEAT then
+  -- (a line written in the market channel is already seen by everybody in that channel)
+  for _, dist in ipairs(Sync.reachFor(now, kind == "market" and "CHANNEL" or nil)) do
+    if now - (rec.relayed[dist] or -RELAY_REPEAT) >= RELAY_REPEAT then
       schedule(key, dist, { sender = sender, kind = kind, text = compacted, at = now },
         now + RELAY_DELAY_MIN + math.random() * (spread(dist, now, RELAY_DELAY_MAX) - RELAY_DELAY_MIN))
     end

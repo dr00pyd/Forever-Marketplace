@@ -414,4 +414,38 @@ function T.paying_first_gifts_and_free_lockpicking()
   FM.eq(pick.price_copper, 0, "free")
 end
 
+-- from 1156 collected lines (batch 8, 2026-11-28)
+function T.amounts_doing_offers_and_crafted_things()
+  local crystal = one("wts " .. link(12363, "Arcane Crystal") .. " x 5 - 65g")
+  FM.eq(crystal.price_copper, 650000, "x 5 is the amount; 65g is the price, not a range from 5g")
+  FM.eq(one("WTS " .. link(12363, "Arcane Crystal") .. " 5-6g").price_max, 60000, "a real range is still a range")
+  for _, line in ipairs({ "Opening all lockboxes!", "OPENING LOCKBOXES IN IF", "rogue opening lockboxes up to lvl 150",
+      "Opening lockboxes in SW free of charge" }) do
+    local l = one(line)
+    FM.eq(l.type, "SERVICE_OFFER", line)
+    FM.eq(l.profession, "Lockpicking", line)
+  end
+  FM.eq(parse("unlocking the gate needs a key, pm me if you know where it drops, will tip").isAd, false, "nothing named")
+  FM.eq(parse("anyone opening boxes?").listings[1] == nil or parse("anyone opening boxes?").listings[1].type ~= "SERVICE_OFFER",
+    true, "a question is never an offer")
+  local open = one("Lockbox Opening Service - Max skill - Opening ANY lockbox in Stormwind, tips appreciated")
+  FM.eq(open.type, "SERVICE_OFFER", "any after opening is what is offered")
+  FM.eq(one("Opening Portals to Stormwind, Ironforge or Darnassus! Tips welcome").profession, "Portal", "portals")
+  local shield = one("Enchant shield +9 stamina for 50 silver dm me!")
+  FM.eq(shield.type, "SERVICE_OFFER", "an enchant named first, with a way to get in touch")
+  FM.eq(shield.price_copper, 5000, "and its price")
+  FM.eq(one("FIERY WEAPON on your weapon 5 gold dm me!").profession, "Enchanting", "an enchant by name first")
+  FM.eq(one("FREE [Enchanting: Enchant Cloak - Superior Defense] got 5.").price_copper, 0, "free, with the recipe")
+  FM.eq(one("anyone can craft thorium shield spike ? i will pay 1 gold").type, "SERVICE_REQUEST", "anyone can craft asks")
+  FM.eq(one("anyone can craft thorium shield spike ? i will pay 1 gold").profession, "Blacksmithing", "the thing names the craft")
+  FM.eq(one("WTB" .. link(22383, "Sageblade") .. " CRAFT").profession, "Blacksmithing", "Sageblade is smithed")
+  FM.eq(one("LOCKPICKER LF!!!!!!").profession, "Lockpicking", "LF at the end")
+  FM.eq(one("LF CRUSADER ENC").profession, "Enchanting", "enc for enchant")
+  FM.eq(one("LF greater agility gloves").profession, "Enchanting", "a bonus right before the slot")
+  FM.eq(one("anyone with 25 agility on wep?").profession, "Enchanting", "anyone with a bonus on a slot")
+  FM.eq(one("WTB sleeping bag summons").profession, "Summon", "a summon is never goods")
+  FM.eq(one("lfw weap: fiery, insight, recovery, revelation. you mats and tips.").profession, "Enchanting",
+    "a list of known enchants is an enchanter's")
+end
+
 return T
