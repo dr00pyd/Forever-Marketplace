@@ -26,6 +26,7 @@ N.bracketIsName = function(low)
   if I.looksLikeGroupOrGuild(low) or I.looksLikeRMT(low) then return false end
   if #P.find(low) > 0 or #Q.find(low) > 0 then return false end   -- "[10g ea]", "[x20]"
   if I.hasContact(low) and #low < 12 then return false end        -- "[pst]", "[/w me]"
+  if #low <= 14 and low:find("%f[%a]mats?%s*$") then return false end  -- "[my Mats]", "[your mats]"
   return true
 end
 
@@ -53,6 +54,12 @@ end
 -- "need", "lf") count only when their part of the message holds a link, a price or a profession.
 -- in front of "sell" or "buy" these make it somebody else's doing, or a deal being talked over
 local TALK_SUBJECT = { you = true, u = true, they = true, he = true, she = true }
+-- "If people buy it for 90g", "its been selling at 45g all week": what something goes for, said in talk
+local PRICE_TALK_VERB = { buy = true, buying = true, sell = true, selling = true, sold = true, bought = true }
+-- "LF tailor that can craft red mageweave bags": "can craft" there describes who is asked for
+local RELATIVE = { that = true, who = true, which = true }
+-- "its been selling at 45g": how something has gone, not somebody selling
+local BEEN = { been = true, is = true, was = true, were = true, are = true, keeps = true, still = true }
 local TRADE_VERB = { buy = true, sell = true }
 local ANY_AFTER_VERB = { opening = true, open = true, craft = true, crafting = true, make = true, making = true,
   doing = true, apply = true, applying = true, enchant = true, enchanting = true, unlock = true, unlocking = true }
@@ -123,6 +130,15 @@ local function resolveIntents(lower, intents)
       -- "you sell the items, 1g i buy it from you", "we need lockpickers!": talk, not a listing.
       -- ("I need a portal" is a request and is read as one.)
       keep = false
+    elseif not it.abbr and PRICE_TALK_VERB[it.word] and not lower:find(N.OPEN, 1, true)
+        and (not it.strong or BEEN[before or ""])
+        and (seg:find("^%s*it%f[%A]") or seg:find("^%s*at%s+%d")) then
+      keep = false                 -- "buy it for 90g", "selling at 45g all week": a price talked about
+    elseif it.word == "looking" and (N.findWord(lower, "guild") or I.looksLikeGroupOrGuild(lower)
+        or seg:find("^%s*players%f[%A]") or seg:find("^%s*members%f[%A]") or seg:find("^%s*people%f[%A]")) then
+      keep = false                 -- "Guild <...> Looking players for Leveling, Professions ...": recruiting
+    elseif i > 1 and RELATIVE[before or ""] and it.type == T.SERVICE_OFFER then
+      keep = false                 -- "LF tailor that can craft ...": part of the request
     elseif questionEnd and not it.strong and it.s <= questionEnd then
       keep = false                 -- "what skill do I need for ...?" asks about the game
     elseif (it.word == "need" or it.word == "needs") and (seg:find("^%s*%d+%s+%a*%s*skill")
@@ -353,6 +369,9 @@ local function asidePrice(lower, p)
     return "cost"
   end
   if N.findWord(before, "except") then return "exception" end
+  -- "your mats or ~30g + tips", "your MATS + tip/fee! / Fiery 5g with my mats": the price of the other way,
+  -- with the crafter's materials, not the price of what is offered
+  if before:find("%f[%a]or%s*~?%s*$") then return "alternative" end
   return nil
 end
 
@@ -417,10 +436,12 @@ local function parseService(text, lower, links, ltype, prices, whose, ctx)
   end
 
   local aside = #prices == 1 and asidePrice(lower, prices[1]) or nil
+  -- your materials or mine, and one price: it is the price of one of the two ways, not known which
+  if #prices == 1 and whose == "both" then aside = "alternative" end
   if #prices == 1 and not aside then
     applyPrice(l, prices[1], 0.9)
     if l.price_type == C.PRICE.UNSPECIFIED then l.price_type = C.PRICE.FEE end
-  elseif #prices > 1 or aside == "exception" then
+  elseif #prices > 1 or aside == "exception" or aside == "alternative" then
     l.flags.price_ambiguous = true      -- several amounts, or the price of one thing only: not the fee
     if S.tipsOnly(lower) then l.flags.tips = true end
   elseif S.tipsOnly(lower) then
@@ -1056,6 +1077,28 @@ function Chat.parse(raw)
           or lower:find("%f[%d]%d%d%d%f[%D]") or N.findWord(lower, "leveling") or N.findWord(lower, "levelling")) then
       doingOffer = true
     end
+    -- "[Enchanting] @SW. Can do: Fiery, ...", "[Enchanting] Chest: +8 Int || Gloves: ...",
+    -- "COME GET YOUR FIERY WEAPON HERE, YOUR MATS = FREE [Enchanting]": the game lets a player link only
+    -- their own craft, so that link is the poster's craft, on offer. Standing first and not in a remark,
+    -- or with a term of the deal.
+    local ownCraft = links.ownCraft ~= nil
+    for _, rec in ipairs(links) do
+      if rec.kind == "trade" then ownCraft = true end
+    end
+    if ownCraft and not lower:find("?", 1, true)
+        and (whose or P.isFree(lower) or #prices > 0 or S.tipsOnly(lower) or I.hasContact(lower)
+          or S.enchantNames(text, lower) or N.findWord(lower, "can do") or (profAt and profAt <= 2 and not remark)) then
+      doingOffer = true
+    end
+    -- "GOT UNOPENED LOCKBOXES? YOUR FRIENDLY NEIGHBOURHOOD ROGUE IS HERE TO HELP! TIPS APPRECIATED": a rogue
+    -- who is here or available, the boxes, and a term of the deal or a way to get in touch. The question
+    -- there is put to the customer.
+    if boxes and N.findWord(lower, "rogue") and (N.findWord(lower, "here") or N.findWord(lower, "available"))
+        and (S.tipsOnly(lower) or #prices > 0 or P.isFree(lower) or I.hasContact(lower))
+        and not lower:find("^%s*any") and not N.findWord(lower, "guild") and not N.findWord(lower, "raid") then
+      doingOffer, availableOffer = true, true
+      if not profAt then offerHint = "Lockpicking" end
+    end
     if (freeOffer or availableOffer or doingOffer or not remark) and (statedSkill or namedService or freeOffer
           or availableOffer or doingOffer or termsOffer or (serviceLink and (#prices > 0 or whose)))
         and (availableOffer or not lower:find("?", 1, true)) then
@@ -1095,6 +1138,21 @@ function Chat.parse(raw)
       result.isAd = #result.listings > 0
       result.reason = result.isAd and "implied_sell" or "nothing_parsed"
       return result
+    end
+    -- "rogue that can open a [Strong Iron Lockbox]?": who is wanted, and what they should do
+    local who = lower:match("^%s*(%a+)%s+th?at%s+can%s") or lower:match("^%s*(%a+)%s+who%s+can%s")
+    if who and (SIGN_CLASSES[who] or S.findProfession(who)) and not remark then
+      local ctx = { abbr = true, contact = true, intentConf = 0.6, profHint = wantsOpened(lower) and "Lockpicking" or nil }
+      for _, l in ipairs(parseSegment(text, lower, links, T.SERVICE_REQUEST, ctx)) do
+        l.flags.no_intent_word = true
+        result.listings[#result.listings + 1] = finish(l)
+      end
+      result.isAd = #result.listings > 0
+      if result.isAd then
+        result.tradeLike = true
+        result.reason = "implied_request"
+        return result
+      end
     end
     result.reason = "no_intent"
     return result

@@ -541,7 +541,8 @@ function T.on_the_channel_nobody_shouts_back_and_the_pace_is_slow()
   end
   FM.tickers = w.a.tickers
   for _ = 1, 30 do FM.now = FM.now + 1; FM.tick(1) end
-  FM.ok(#sent <= 1, "forty hellos on the channel are not answered with hellos (only the regular one), got " .. #sent)
+  -- only its own greeting goes out (a hello, and one question since the channel is new to it)
+  FM.ok(#sent <= 2, "forty hellos on the channel are not answered with hellos, got " .. #sent)
   FM.eq(w.a.ns.CommunitySync.peerCount(FM.now), 40, "but everybody is known")
   -- ten lines heard in chat: passed on no faster than one a second
   for i = 1, 10 do
@@ -563,6 +564,50 @@ function T.on_the_channel_nobody_shouts_back_and_the_pace_is_slow()
   local _, other = w.a.ns.Protocol.chatLines("Seller Sam", "trade", "WTS " .. link(14046, "Runecloth Bag") .. " 5g")
   w.a.ns.CommunitySync.receive("FMKT", other[1]("zz9", 0), "CHANNEL", "Player Number1", FM.now, "SomeOtherChannel")
   FM.eq(w.a.ns.ListingStore.count(), store, "addon messages from another channel are not taken")
+end
+
+-- Seen in the game (2026-11-28): after login the network channel was joined, its first hello did not go
+-- out, and no question for what the others know was ever asked there.
+function T.a_channel_joined_later_is_greeted_and_asked_and_a_failed_hello_is_tried_again()
+  local w = world()
+  local Sync = w.c.ns.CommunitySync
+  Sync.reset()
+  local dists, sent, failNext = { "GUILD" }, {}, true
+  Sync.transport = {
+    distributions = function() return dists end,
+    register = function() end,
+    send = function(line, dist)
+      local kind = line:match("^%d+%^(%u)")
+      local ok = not (dist == "CHANNEL" and kind == "H" and failNext)
+      if not ok then failNext = false end
+      sent[#sent + 1] = { dist = dist, kind = kind, ok = ok }
+      return ok
+    end,
+  }
+  local function count(dist, kind, ok)
+    local n = 0
+    for _, m in ipairs(sent) do
+      if m.dist == dist and m.kind == kind and m.ok == ok then n = n + 1 end
+    end
+    return n
+  end
+  local function run(seconds)
+    for _ = 1, seconds do FM.now = FM.now + 1; FM.player = CARL; FM.tickers = w.c.tickers; FM.tick(1) end
+  end
+  FM.player = CARL
+  Sync.hello(FM.now, true)                -- login: only the guild can be reached
+  run(25)
+  FM.eq(count("GUILD", "Q", true), 1, "asked in the guild at login")
+  dists = { "GUILD", "CHANNEL" }          -- the network channel is joined
+  run(25)
+  FM.eq(count("CHANNEL", "Q", true), 1, "asked on the channel too, once it is there")
+  FM.eq(count("CHANNEL", "H", false), 1, "the first hello on the channel did not go out")
+  FM.eq(count("GUILD", "Q", true), 1, "the guild is not asked again")
+  run(60)
+  FM.eq(count("CHANNEL", "H", true), 1, "the hello is tried again within a minute")
+  run(200)
+  FM.eq(count("CHANNEL", "H", true), 1, "and then left to the regular hello every five minutes")
+  FM.eq(count("CHANNEL", "Q", true), 1, "nobody is asked twice")
 end
 
 -- Seen in the game: every line went out twice, on the network channel and in the guild, to one player

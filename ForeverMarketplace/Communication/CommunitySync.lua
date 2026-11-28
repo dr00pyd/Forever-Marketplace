@@ -92,6 +92,8 @@ local tokens, lastRefill = BUCKET_MAX, 0
 local seen, seenOrder = {}, {}
 local perSender = {}
 local lastRequest, lastAnswer, lastHello = {}, {}, {}
+local knownDist = {}               -- the ways the addon could be heard at the last hello
+local greetAgain = {}              -- distribution -> true when its hello or request did not go out
 local answerDue = {}               -- distribution -> time at which the pending answer goes out
 local catchUpWanted = {}           -- distribution -> true when that answer is for a player who just arrived
 local lastCatchUp = {}             -- distribution -> when the newest lines were last sent there
@@ -270,8 +272,15 @@ function Sync.pump(now)
         Sync.stats.sent = Sync.stats.sent + 1
         note("out", msg.dist, line:match("^%d+%^(%u)") or "?", nil)
       else
-        note("fail", msg.dist, line:match("^%d+%^(%u)") or "?", nil)
+        local kind = line:match("^%d+%^(%u)") or "?"
+        note("fail", msg.dist, kind, nil)
         Sync.stats.failed = Sync.stats.failed + 1
+        -- Seen in the game: the first hello on the network channel, right after joining it, did not go out,
+        -- and the next one came only five minutes later. A greeting that failed is tried again.
+        if kind == "H" or kind == "Q" then
+          greetAgain[msg.dist] = true
+          if kind == "Q" then lastRequest[msg.dist] = nil end
+        end
       end
     end
   end
@@ -312,13 +321,20 @@ end
 -- still heard. `only` limits it to one distribution.
 function Sync.hello(now, force, only)
   if not Sync.enabled() then return end
+  local current = {}
   for _, dist in ipairs(Sync.transport.distributions()) do
+    current[dist] = true
+    -- A way that has just opened (the network channel is joined some seconds after login) is greeted as at
+    -- login: a hello, and a question for what the others know. Without the question a player far away
+    -- would hear nothing on the channel until somebody's next line.
+    local fresh = not knownDist[dist] or greetAgain[dist]
     if only and dist ~= only then
       -- not this one
-    elseif force then
-      -- login, joining a group: say hello and ask once for what is listed
+    elseif force or fresh then
+      -- login, joining a group, a new way: say hello and ask once for what is listed
       if now - (lastHello[dist] or 0) >= 30 then
         lastHello[dist] = now
+        greetAgain[dist] = nil
         enqueue(Pr.hello(nextId(), ns.VERSION, Sync.inTradeCity(now)), dist)
       end
       if now - (lastRequest[dist] or 0) >= REQUEST_COOLDOWN then
@@ -334,6 +350,7 @@ function Sync.hello(now, force, only)
       Sync.reannounce(dist, now)
     end
   end
+  knownDist = current
 end
 
 -- A request is answered after a random wait, so a guild of addon users does not answer in one burst.
@@ -819,6 +836,7 @@ function Sync.reset()
   tokens, lastRefill = BUCKET_MAX, 0
   seen, seenOrder, perSender = {}, {}, {}
   lastRequest, lastAnswer, lastHello = {}, {}, {}
+  knownDist, greetAgain = {}, {}
   answerDue, pausedUntil = {}, 0
   catchUpWanted, lastCatchUp, lastAsked = {}, {}, {}
   pings, lastPong = {}, {}

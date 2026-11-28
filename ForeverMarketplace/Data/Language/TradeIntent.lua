@@ -52,7 +52,7 @@ Intent.KEYWORDS = {
   { "anyone can apply", "SERVICE_REQUEST", true, true }, { "someone can craft", "SERVICE_REQUEST", true, true },
   { "who can craft", "SERVICE_REQUEST", true, true },
   -- decided by context: a profession makes it a service request, an item link a buy request
-  { "looking for", "LF", false }, { "searching for", "LF", false }, { "lf", "LF", false }, { "need", "LF", false }, { "needs", "LF", false },
+  { "looking for", "LF", false }, { "looking", "LF", false }, { "searching for", "LF", false }, { "lf", "LF", false }, { "need", "LF", false }, { "needs", "LF", false },
   { "any", "LF", false },
   { "suche", "LF", false }, { "cherche", "LF", false },
   -- French: "qq'un pour ...", "y a t il un ...", "y a un ..."
@@ -100,7 +100,7 @@ Intent.RMT_GOLD = { "wts gold", "selling gold", "cheap gold", "buy gold", "buyin
 Intent.GOLD_ITEMS = { "ore", "ores", "bar", "bars", "power", "dust", "ring", "coin", "coins", "thread" }
 
 -- Words that turn "selling" into a question about buying ("anyone selling X?") and the other way round.
-Intent.ASKING_PREFIXES = { "any%w*%s+$", "someone%s+$", "who%s+is%s+$", "who's%s+$", "whos%s+$", "any%s*1%s+$",
+Intent.ASKING_PREFIXES = { "any%w*%s+$", "any%w*%s+%a+s%s+$", "someone%s+$", "who%s+is%s+$", "who's%s+$", "whos%s+$", "any%s*1%s+$",
   "who%s+$" }
 
 -- Questions that turn a "for sale" into a request: "anyone have [X] for sale?", "who has [X]?".

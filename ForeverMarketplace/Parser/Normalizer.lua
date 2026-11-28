@@ -84,6 +84,9 @@ function N.normalize(raw)
       links[#links + 1] = rec
       return " " .. N.OPEN .. #links .. N.CLOSE .. " "
     end
+    -- A profession link ("|Htrade:Player-...:13920:333|h[Enchanting]|h") stays in the text as the craft's
+    -- name. The game lets a player link only their own craft, so the parser is told one was there.
+    if LINK_KINDS[lower(kind)] == "trade" then links.ownCraft = (text:gsub("[%[%]]", "")) end
     return " " .. text:gsub("[%[%]]", "") .. " "
   end)
 

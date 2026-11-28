@@ -448,4 +448,52 @@ function T.amounts_doing_offers_and_crafted_things()
     "a list of known enchants is an enchanter's")
 end
 
+-- from 301 collected lines (batch 9, 2026-11-28)
+local ENCHANTING = "|cffffd000|Htrade:Player-0-00000000:13920:333|h[Enchanting]|h|r"
+function T.own_craft_links_rogues_here_and_prices_talked_about()
+  -- the game lets a player link only their own craft: that link is an offer
+  local can = one(ENCHANTING .. " @SW. Can do: Fiery, Revelation, Recovery, Insight and more.")
+  FM.eq(can.type, "SERVICE_OFFER", "own craft link with what is on offer")
+  FM.eq(can.profession, "Enchanting", "its craft")
+  FM.eq(one(ENCHANTING .. " Chest: +8 Int || Gloves: +7 Str/Agi || 2H: +25 Agi -- tips welcome!").type, "SERVICE_OFFER",
+    "own craft link with a list of bonuses")
+  local free = one("COME GET YOUR FIERY WEAPON HERE, YOUR MATS = FREE " .. ENCHANTING)
+  FM.eq(free.price_copper, 0, "free")
+  FM.eq(free.materials, "CUSTOMER", "your mats")
+  FM.eq(parse(ENCHANTING .. " is so expensive to level lol").isAd, false, "a remark about one's own craft")
+  FM.eq(parse(ENCHANTING .. " where is the trainer?").isAd, false, "a question about one's own craft")
+  FM.eq(parse("[Enchanting] is so expensive to level lol").isAd, false, "typed brackets are no link")
+  -- a rogue who is here, with the boxes and a term of the deal
+  local rogue = one("GOT UNOPENED LOCKBOXES? YOUR FRIENDLY NEIGHBOURHOOD ROGUE IS HERE TO HELP! TIPS APPRECIATED <3")
+  FM.eq(rogue.type, "SERVICE_OFFER", "the question is put to the customer")
+  FM.eq(rogue.profession, "Lockpicking", "rogue and boxes")
+  local anyRogue = parse("any rogue here to open lockboxes? tips")
+  FM.ok(not anyRogue.listings[1] or anyRogue.listings[1].type ~= "SERVICE_OFFER", "asking for a rogue is no offer")
+  local box = one("rogue that can open a " .. link(4636, "Strong Iron Lockbox") .. "?")
+  FM.eq(box.type, "SERVICE_REQUEST", "who is wanted and what they should do")
+  FM.eq(box.profession, "Lockpicking", "opening a box")
+  -- a price talked about is no listing; with a link it still is
+  FM.eq(parse("If people buy it for 90g, it's worth 90g").isAd, false, "buy it for")
+  FM.eq(parse("just sus of someone trying to buy it for 75g lmaow").isAd, false, "trying to buy it")
+  FM.eq(parse("someone has bought out the market ... its been selling at 45g all week").isAd, false, "been selling at")
+  FM.eq(one("selling " .. link(12360, "Arcanite Bar") .. " at 45g").price_copper, 450000, "a linked item at a price")
+  -- the rest
+  local tailor = parse("LF tailor that can craft red mageweave bags 14 slot ones")
+  FM.eq(#tailor.listings, 1, "'that can craft' describes who is asked for")
+  FM.eq(tailor.listings[1].type, "SERVICE_REQUEST", "a request")
+  FM.eq(one("LF enchanter [my Mats]  bracer+7 agi").materials, "CUSTOMER", "[my Mats] in brackets")
+  FM.eq(one("enchanting |cffffd000|Henchant:20034|h[Enchanting: Enchant Weapon - Crusader]|h|r your mats or ~30g + tips welcome")
+    .price_copper, nil, "the price of the other way is not the price")
+  FM.eq(one("LFW enchanting, your mats or mine, 5g").price_copper, nil, "either way and one price: not known which")
+  FM.eq(one("LFW enchanting, your mats, 5g").price_copper, 50000, "one way and one price")
+  local sum = one("Sum service to (Eastern Plag-Tanaris-Winterspring-Bootybay) 3g per sum")
+  FM.eq(sum.profession, "Summon", "sum")
+  FM.eq(sum.price_copper, 30000, "per sum")
+  FM.eq(one("LF Enhcanter in Ironforge").profession, "Enchanting", "a misspelling")
+  FM.eq(one("looking portal IF to Darnassus, can come to SW if needed").type, "SERVICE_REQUEST", "looking without for")
+  FM.eq(parse("Guild <Express Help> Looking  players for Leveling 1-60, Professions and Dungeon & Raid runs!").isAd,
+    false, "recruiting")
+  FM.eq(one("any mages selling portal to darnassus from IF?").type, "SERVICE_REQUEST", "any mages selling ...?")
+end
+
 return T

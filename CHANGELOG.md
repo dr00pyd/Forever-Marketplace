@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.4 (2026-11-28): the poster's own craft link, prices talked about
+
+From 301 more lines of trade chat (Stormwind and Ironforge, 2026-11-28). Of the clear listings in it,
+83 % were read fully right at first; now 96 % (held-out part: 16 of 20, now 18 of 20).
+
+- **Correction to 0.5.3:** its notes name "[Enchanting] @IF mailbox. Can do: Fiery, ..." and "[Enchanting]
+  300! - All Neck enchants ..." as read. They were not: the game's profession link starts with the player's
+  id and was dropped. A profession link in a line now counts as the poster's own craft on offer (the game
+  lets a player link only their own), unless the line asks something or is a remark.
+- Prices talked about are not listings: "If people buy it for 90g", "its been selling at 45g all week".
+- "your mats or ~30g" and "your mats or mine, 5g" give no price: it is the price of one of two ways.
+- "GOT UNOPENED LOCKBOXES? ... ROGUE IS HERE TO HELP!" is an offer; "rogue that can open a [Lockbox]?",
+  "looking portal IF to Darnassus" and "any mages selling portal ...?" are requests.
+- "[my Mats]" in brackets, "Sum service ... 3g per sum", "LF Enhcanter"; "LF tailor that can craft ..." is
+  one request.
+- Between addons: when the network channel is joined after login, the addon greets it and asks what the
+  others know; a greeting that did not go out is tried again within a minute (seen in the game: the first
+  hello there failed and the next came five minutes later).
+
 ## 0.5.3 (2026-11-28): from 1156 lines of trade chat
 
 The biggest collection so far: 1156 new lines from Stormwind and Ironforge. Of the clear listings in it,

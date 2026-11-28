@@ -14,7 +14,7 @@ ns.Lang.Services = {
     context = { "lockbox", "box", "boxes", "boxs", "open", "opening", "unlock", "coffret", "chest", "ouvrir",
       "kassette" } },
   { key = "Portal", words = { "portals", "portal", "ports", "port", "teleport", "porting", "zap" }, crafter = {} },
-  { key = "Summon", words = { "summons", "summon", "summ", "summoning", "taxi" },
+  { key = "Summon", words = { "summons", "summon", "summ", "sum", "summoning", "taxi" },
     crafter = { "summoner" } },
   { key = "Boost", words = { "boosting", "boosts", "boost", "carry", "carries", "runs", "power leveling",
     "powerleveling" }, crafter = { "booster" } },

@@ -19,7 +19,7 @@ ns.Lang.Misspellings = {
   ["cheep"] = "cheap", ["gld"] = "gold", ["glod"] = "gold", ["sliver"] = "silver",
   -- professions and services
   ["enchante"] = "enchanter", ["enchnater"] = "enchanter", ["encahnter"] = "enchanter", ["enchatner"] = "enchanter",
-  ["enchanetr"] = "enchanter", ["enchnter"] = "enchanter", ["enchantor"] = "enchanter", ["enchater"] = "enchanter",
+  ["enchanetr"] = "enchanter", ["enchnter"] = "enchanter", ["enchantor"] = "enchanter", ["enchater"] = "enchanter", ["enhcanter"] = "enchanter",
   ["enchnting"] = "enchanting", ["enchating"] = "enchanting", ["enchanthing"] = "enchanting",
   ["blacksmtih"] = "blacksmith", ["blaksmith"] = "blacksmith", ["alchemsit"] = "alchemist",
   ["alchimist"] = "alchemist", ["engeneer"] = "engineer", ["enginer"] = "engineer",
