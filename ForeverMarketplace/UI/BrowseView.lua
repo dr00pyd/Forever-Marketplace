@@ -118,6 +118,15 @@ local function buildRow(row, view)
   local hl = row:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.08)
+  -- with /fm dev on: how the line reached this player, as a coloured edge and a faint tint
+  row.reachTint = row:CreateTexture(nil, "BACKGROUND")
+  row.reachTint:SetAllPoints()
+  row.reachTint:Hide()
+  row.reach = row:CreateTexture(nil, "BORDER")
+  row.reach:SetPoint("TOPLEFT", 0, 0)
+  row.reach:SetPoint("BOTTOMLEFT", 0, 0)
+  row.reach:SetWidth(4)
+  row.reach:Hide()
 
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(30, 30)
@@ -181,6 +190,17 @@ local function subLine(l, view)
   return table.concat(parts, "  ")
 end
 
+-- How a listing reached this player, shown only with /fm dev on: "direct" (heard in their own chat),
+-- "passed" (a chat line passed on by another player's addon), "shared" (announced by its owner's addon).
+Browse.REACH_COLOR = { direct = { 0.30, 0.85, 0.35 }, passed = { 0.35, 0.65, 1 }, shared = { 0.75, 0.50, 1 } }
+function Browse.reachKind(l)
+  if not ns.DB.config().dev or l.is_own then return nil end
+  if l.relayed_by then return "passed" end
+  if l.origin == C.ORIGIN.CHAT then return "direct" end
+  if l.origin == C.ORIGIN.SYNC then return "shared" end
+  return nil
+end
+
 -- Draws one listing into a row. `view` needs .selectedId, .showType, .showStatus and :Select(id).
 function Browse.fillRow(row, l, view)
   if not row.built then buildRow(row, view) end
@@ -203,6 +223,15 @@ function Browse.fillRow(row, l, view)
   end
   row.age:SetText(Skin.age(now - (l.last_seen_at or now)))
   row.selected:SetShown(view.selectedId == l.listing_id)
+  local kind = Browse.reachKind(l)
+  row.reachKind = kind
+  if kind then
+    local c = Browse.REACH_COLOR[kind]
+    row.reach:SetColorTexture(c[1], c[2], c[3], 0.95)
+    row.reachTint:SetColorTexture(c[1], c[2], c[3], 0.10)
+  end
+  row.reach:SetShown(kind ~= nil)
+  row.reachTint:SetShown(kind ~= nil)
 end
 
 function Browse.isLinkClick()

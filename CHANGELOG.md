@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5 (2026-11-28): see at a glance how a listing arrived
+
+- With `/fm dev on`, the board colours each listing by how it arrived: green heard in your own chat, blue
+  passed on by another player's addon, purple shared by the poster's own addon. Off again with `/fm dev off`.
+
 ## 0.5.4 (2026-11-28): the poster's own craft link, prices talked about
 
 From 301 more lines of trade chat (Stormwind and Ironforge, 2026-11-28). Of the clear listings in it,

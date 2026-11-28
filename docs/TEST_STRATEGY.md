@@ -49,7 +49,9 @@ data.
 4. A person checks every line: sets `verified`, `ad` and `listings`, and moves it to `dev.jsonl` or
    `holdout.jsonl` as its `set` field says (decided by a hash of the text, never by how the parser did).
 
-`/fm dev on` does the same for only the lines the parser could not read in full (limit 500); import them
+`/fm dev on` does the same for only the lines the parser could not read in full (limit 500), and colours
+the board by how each listing arrived: green heard in the player's own chat, blue passed on by another
+player's addon, purple shared by the poster's own addon; import them
 with `--list review`. These are where the dictionaries grow.
 
 ## What is measured

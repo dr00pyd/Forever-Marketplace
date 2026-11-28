@@ -392,6 +392,8 @@ local function slash(input)
     local v = onOff(rest:lower())
     if v ~= nil then config.dev = v end
     ns.Print(L.DEV_STATE:format(config.dev and L.ON or L.OFF, #(DB.db.review or {}), C.REVIEW_MAX))
+    if config.dev then ns.Print(L.DEV_COLORS) end
+    ns.Bus.fire("LISTINGS_CHANGED")           -- the board shows or hides the colours at once
   elseif cmd == "collect" then
     local arg = rest:lower()
     local v = onOff(arg)

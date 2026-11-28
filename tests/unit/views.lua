@@ -382,6 +382,42 @@ function T.settings_sharing_and_market_channel()
   FM.eq(ns.Events.frame._events.CHAT_MSG_ADDON, nil, "and not listening after it is turned off again")
 end
 
+-- Asked for 2026-11-28: with /fm dev on, the board shows at a glance which lines were heard directly and
+-- which came through another player's addon.
+function T.dev_colours_show_how_a_listing_arrived()
+  local ns, frame = boot()
+  FM.chat(frame, "WTS " .. link(14046, "Runecloth Bag") .. " 5g each", "Seller One")
+  FM.tick(1)
+  local direct = ns.ListingStore.all and ns.ListingStore.all()[1] or nil
+  for _, l in pairs(ForeverMarketplaceDB.listings) do direct = l end
+  local passed = {}
+  for k, v in pairs(direct) do passed[k] = v end
+  passed.relayed_by = "Bob Berg"
+  local shared = { origin = ns.C.ORIGIN.SYNC, listing_type = "SELL", item_name = "Mooncloth", seller_character_name = "Carl" }
+  local own = {}
+  for k, v in pairs(direct) do own[k] = v end
+  own.is_own = true
+  local view = { now = FM.now }
+  local row = CreateFrame("Button", nil, UIParent)
+  local function kindOf(l)
+    ns.BrowseView.fillRow(row, l, view)
+    return row.reachKind, row.reach:IsShown()
+  end
+  ForeverMarketplaceDB.config.dev = false
+  FM.eq(kindOf(direct), nil, "no colours without /fm dev on")
+  FM.eq(select(2, kindOf(direct)), false, "edge hidden")
+  SlashCmdList.FOREVERMARKETPLACE("dev on")
+  FM.eq(kindOf(direct), "direct", "heard in one's own chat")
+  FM.eq(select(2, kindOf(direct)), true, "edge shown")
+  FM.eq(kindOf(passed), "passed", "passed on by another addon")
+  FM.eq(kindOf(shared), "shared", "announced by the poster's addon")
+  FM.eq(kindOf(own), nil, "one's own listing has no colour")
+  local said = table.concat(FM.printed, "\n")
+  FM.ok(said:find("green", 1, true) and said:find("blue", 1, true), "the colours are explained when it is turned on")
+  SlashCmdList.FOREVERMARKETPLACE("dev off")
+  FM.eq(kindOf(passed), nil, "and gone again with /fm dev off")
+end
+
 function T.every_text_key_used_by_the_views_exists()
   local ns = boot()
   local missing = {}
