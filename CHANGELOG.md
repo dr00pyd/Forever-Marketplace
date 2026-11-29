@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 (2026-11-29): what goes on in trade chat, counted
+
+- The addon keeps a count of what goes on in trade chat: one row for each listing it reads (selling,
+  buying, trade, service offered or asked for) with the item or craft, the amount and the price. Never who
+  said it, and never the text. `/fm activity` shows the last 24 hours. 14 days, at most 2 000 rows.
+
 ## 0.5.7 (2026-11-29): asking prices remember faction and ruleset
 
 - Asking prices remember the faction and the ruleset they were seen on (the saved file is shared by every

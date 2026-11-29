@@ -578,6 +578,82 @@ end
 -- ---------------------------------------------------------------------------------------------------
 -- Price statistics
 -- ---------------------------------------------------------------------------------------------------
+-- What went on in trade chat, kept without who said it: one row a listing, a fixed set of keys.
+function T.activity_rows_say_what_was_listed_and_never_by_whom()
+  local ns, frame = boot()
+  local A = ns.Activity
+  local CRUSADER = "|cffffd000|Henchant:20034|h[Enchanting: Enchant Weapon - Crusader]|h|r"
+  FM.chat(frame, "WTS 20x " .. link(12359, "Thorium Bar") .. " 12g/stack", "Seller One")
+  FM.chat(frame, "WTB " .. link(12363, "Arcane Crystal") .. " 12g", "Buyer Two")
+  FM.chat(frame, "LFW " .. CRUSADER .. " your mats, tips welcome", "Chanter Three")
+  FM.chat(frame, "LF portal to Darnassus 1g", "Traveller Four")
+  FM.chat(frame, "WTS some old junk i found", "Vague Five")
+  FM.tick(2)
+  local rows = ForeverMarketplaceDB.activity
+  local allowed = { t = 1, y = 1, i = 1, q = 1, p = 1, u = 1, pr = 1, sp = 1, w = 1, m = 1, f = 1, r = 1 }
+  local byKind = {}
+  for _, row in ipairs(rows) do
+    byKind[row.y] = row
+    for key, value in pairs(row) do
+      FM.ok(allowed[key], "only the listed keys in a row, found " .. tostring(key))
+      FM.ok(type(value) == "number" or type(value) == "string", "plain values")
+      if type(value) == "string" then
+        for _, word in ipairs({ "Seller", "Buyer", "Chanter", "Traveller", "Vague", "Player-", "WTS", "Darnassus", "mats" }) do
+          FM.ok(not value:find(word, 1, true), "no name, id or text of the message: " .. value)
+        end
+      end
+    end
+    FM.ok(row.f == "alliance" or row.f == "horde", "the side")
+  end
+  FM.eq(#rows, 4, "four rows: a line with nothing that has an id or a craft key writes none")
+  FM.eq(byKind.S.i, 12359, "what is sold")
+  FM.eq(byKind.S.p, 120000, "its price")
+  FM.eq(byKind.S.u, "s", "per stack")
+  FM.eq(byKind.B.i, 12363, "what is wanted")
+  FM.eq(byKind.B.u, nil, "what the price is for was not said")
+  FM.eq(byKind.O.pr, "Enchanting", "the craft offered, as its key")
+  FM.eq(byKind.O.m, "c", "the customer's materials")
+  FM.eq(byKind.O.p, nil, "tips are no price")
+  FM.eq(byKind.R.pr, "Portal", "the service asked for")
+  FM.eq(byKind.R.p, 10000, "and what is paid")
+  -- the same poster, the same thing: no second row within half an hour, one after it
+  FM.now = FM.now + 600
+  FM.chat(frame, "WTB " .. link(12363, "Arcane Crystal") .. " 12g", "Buyer Two")
+  FM.tick(2)
+  FM.eq(#rows, 4, "said again ten minutes later: the same row")
+  FM.chat(frame, "WTB " .. link(12363, "Arcane Crystal") .. " 14g", "Buyer Two")
+  FM.tick(2)
+  FM.eq(#rows, 5, "a new price is a new row")
+  FM.now = FM.now + 1900
+  FM.chat(frame, "WTB " .. link(12363, "Arcane Crystal") .. " 14g", "Buyer Two")
+  FM.tick(2)
+  FM.eq(#rows, 6, "and again after more than half an hour")
+  -- listings typed into the addon are not chat
+  assert(ns.ListingStore.createManual({ listing_type = "SELL", item_name = "Mooncloth", item_id = 14342,
+    price_copper = 200000, price_type = "UNIT" }, ns.Events.ownMeta()))
+  FM.eq(#rows, 6, "a listing made in the addon writes no row")
+  local c = A.counts(FM.now, 24 * 3600)
+  FM.eq(c.B, 3, "counted by kind")
+  -- a file somebody edited: other keys, unknown crafts and broken rows do not survive loading
+  rows[1].name, rows[1].msg, rows[2].pr = "Seller One", "WTS ...", "Seller One's shop"
+  rows[#rows + 1] = { t = FM.now, y = "X", i = 5 }
+  rows[#rows + 1] = "junk"
+  rows[#rows + 1] = { t = FM.now - 20 * 24 * 3600, y = "S", i = 5 }
+  A.attach(rows, FM.now)
+  FM.eq(#rows, 6, "a wrong kind, a broken row and one older than fourteen days are gone")
+  for _, row in ipairs(rows) do
+    FM.eq(row.name, nil, "no name")
+    FM.eq(row.msg, nil, "no message")
+    FM.ok(row.pr == nil or A.CRAFTS[row.pr], "only craft keys from the fixed list")
+  end
+  -- never more than the cap
+  for n = 1, A.MAX_ROWS + 300 do
+    A.observe({ origin = "CHAT", parser_confidence = 1, listing_type = "SELL", item_id = n, seller_key = "n:x" .. n,
+      faction = "Alliance" }, FM.now)
+  end
+  FM.ok(#rows <= A.MAX_ROWS + 100, "the oldest rows make room, got " .. #rows)
+end
+
 -- The saved price rows are a format others may read for a long time: five keys, never who said it.
 function T.a_price_row_holds_its_five_keys_and_nothing_about_players()
   local ns, frame = boot()

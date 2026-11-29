@@ -213,6 +213,11 @@ end
 local function onListingChange(l, what)
   local now = U.now()
   if what ~= "REPOST" and what ~= "STATUS" then Prices.observe(l, now) end
+  if what ~= "STATUS" then
+    -- the recipe, when the listing names exactly one (never a guess between two)
+    local named = ns.Recipes.ofListing(l)
+    ns.Activity.observe(l, now, #named == 1 and named[1].id or nil)
+  end
   if l.is_own then
     if what ~= "REPOST" then Sync.announce(l, now) end
   elseif not Reviews.isIgnored(l.seller_character_name) then
@@ -251,6 +256,7 @@ local TRADE_EVENTS = { "TRADE_SHOW", "TRADE_CLOSED", "TRADE_REQUEST_CANCEL", "TR
 local function sweep()
   local now = U.now()
   if Store.tick(now) then ns.Bus.fire("LISTINGS_CHANGED") end
+  ns.Activity.sweep(now)
   ns.Network.maintain(now)   -- joins the network channel when it is wanted, keeps it out of the chat windows
   Sync.hello(now)            -- no more often than every few minutes; keeps the player known to others
 end
@@ -303,6 +309,7 @@ local function start()
   Reviews.attach(db.players)
   TradeLog.attach(db.trades)
   Prices.attach(db.prices)
+  ns.Activity.attach(db.activity, now)
   ns.Recipes.attach(db.recipes)
   E.applyChannels()
   for _, event in ipairs(TRADE_EVENTS) do pcall(E.frame.RegisterEvent, E.frame, event) end
@@ -358,6 +365,9 @@ local function slash(input)
   elseif cmd == "status" then
     ns.Print(L.SLASH_STATUS:format(ns.VERSION, Store.liveCount(U.now()), E.stats.read, ns.Log.count))
     for _, line in ipairs(ns.Log.last) do ns.Print(line) end
+  elseif cmd == "activity" then
+    local c = ns.Activity.counts(U.now(), 24 * 60 * 60)
+    ns.Print(L.SLASH_ACTIVITY:format(c.S, c.B, c.T, c.O, c.R))
   elseif cmd == "net" then
     local now = U.now()
     if not Sync.enabled() then

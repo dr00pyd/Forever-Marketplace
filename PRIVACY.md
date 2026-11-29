@@ -19,6 +19,7 @@
 | Your notes about players | Name, your stars, your note, favorite mark, number of trades with you | Until you clear them. At most 500 players |
 | Your trade history | Partner's name, items and money each way, time | The latest 200 trades |
 | Asking prices | Item id, price, time, faction, ruleset. No names | 30 days are counted. At most 1 500 items |
+| Trade activity | For each listing read from public chat: its kind (selling, buying, trade, service), item id, amount, price, craft, recipe id, whose materials, faction, ruleset, time. No names, no message text | 14 days. At most 2 000 rows |
 | Recipes linked in chat | The recipe's number and name (for example Enchant Weapon - Crusader). No names of players | Until you clear the saved file. At most 600 |
 | Messages between addons | Time, direction, where (guild, group, channel), kind of message, the other player's name. Not the content | The latest 300 |
 

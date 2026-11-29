@@ -1,6 +1,8 @@
 -- Forever Marketplace - saved variables.
 -- ForeverMarketplaceDB holds settings and the listings collected from chat. Nothing else is stored: no
 -- whispers, no party/guild chat, no chat lines that were not read as a listing.
+-- Two parts hold no names at all: "prices" (asking prices per item) and "activity" (what kind of listing
+-- was read, of what, for how much).
 local _, ns = ...
 local C = ns.C
 
@@ -57,7 +59,7 @@ function DB.init()
   -- read from now on. Done once; turning it off afterwards in Settings is respected.
   if not fresh and savedDefaults < 2 then db.config.channels.general = true end
   db.config.defaultsVersion = 2
-  for _, name in ipairs({ "listings", "tombstones", "watches", "players", "trades", "prices", "recipes" }) do
+  for _, name in ipairs({ "listings", "tombstones", "watches", "players", "trades", "prices", "recipes", "activity" }) do
     if type(db[name]) ~= "table" then db[name] = {} end
   end
   if type(db.seq) ~= "number" then db.seq = 0 end

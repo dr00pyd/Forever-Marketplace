@@ -141,7 +141,8 @@ L.SET_STATS = "Listings in memory: %d (limit %d). Messages read this session: %d
 -- Minimap / slash
 L.MINIMAP_TIP_1 = "Left-click to open or close."
 L.MINIMAP_TIP_2 = "Drag to move the button."
-L.SLASH_HELP = "Commands: /fm (open or close), /fm test <message> (show how a message is read), /fm status, /fm net (addons within reach), /fm net ping (ask them to answer)"
+L.SLASH_HELP = "Commands: /fm (open or close), /fm test <message> (show how a message is read), /fm status, /fm activity (trade chat in the last day), /fm net (addons within reach), /fm net ping (ask them to answer)"
+L.SLASH_ACTIVITY = "Read from trade chat in the last 24 hours: %d selling, %d buying, %d trading, %d services offered, %d services asked for."
 L.NET_OFF = "Nothing is sent or received: both settings under Between addons are off."
 L.NET_REACH = "Reach now: %s."
 L.NET_PEER = "Heard: %s, version %s, by %s, %d s ago."

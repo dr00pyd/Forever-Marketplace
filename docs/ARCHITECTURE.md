@@ -112,6 +112,7 @@ returns only when it is posted again.
 | `Watchlist/Watchlist.lua` | Watches and matching | no |
 | `Reputation/PersonalReviews.lua`, `TradeLog.lua` | The player's own notes; own completed trades | trade window only |
 | `Market/PriceHistory.lua` | Asking prices per item, summary and comparison | no |
+| `Market/Activity.lua` | One nameless row for each listing read from chat: kind, item or craft, amount, price | no |
 
 **Status of an own listing.** `ACTIVE`, `RESERVED`, `PAUSED`, `SOLD`, `CANCELLED`, `EXPIRED`, `DELETED`.
 Allowed changes are a table in `ListingLifecycle`. Paused listings do not run out. Deleting leaves a
