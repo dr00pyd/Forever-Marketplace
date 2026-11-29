@@ -13,6 +13,9 @@ ns.Compose = Compose
 Compose.MAX_LEN = 255
 Compose.COOLDOWN = 20            -- seconds between two posts made through the addon
 Compose.MARKET_CHANNEL = "ForeverMarket"
+Compose.AD_COOLDOWN = 15 * 60    -- the "tell chat about the addon" button: once in a quarter of an hour
+Compose.AD_TEXT = "Forever Marketplace: an addon that turns trade chat into a searchable board - who sells what"
+  .. " and for how much, crafters, portals and lockpicking. Free on CurseForge."
 local lastPost = 0
 
 local function plainMoney(copper)
@@ -91,7 +94,8 @@ function Compose.channels()
   local list = { U.try(rawget(_G, "GetChannelList")) }
   for i = 1, #list, 3 do
     local id, name, disabled = U.num(list[i]), U.str(list[i + 1]), list[i + 2]
-    if id and name and not disabled then
+    -- (never the addons' hidden network channel: nothing typed there is seen by anybody)
+    if id and name and not disabled and not (ns.Network and ns.Network.isOurs(name)) then
       out[#out + 1] = { label = id .. ". " .. name, chatType = "CHANNEL", target = id, name = name }
     end
   end
@@ -164,3 +168,37 @@ function Compose.leaveMarketChannel()
 end
 
 function Compose.resetCooldown() lastPost = 0 end
+
+-- ---------------------------------------------------------------------------------------------------
+-- Telling chat about the addon: one message, by the player's own click in Settings
+-- ---------------------------------------------------------------------------------------------------
+-- Trade when the player is in a city, otherwise General.
+function Compose.adChannel()
+  local list = Compose.channels()
+  for _, want in ipairs({ "trade", "general" }) do
+    for _, ch in ipairs(list) do
+      if ch.name:lower():find(want, 1, true) then return ch end
+    end
+  end
+  return nil
+end
+
+-- Seconds until the button posts again. Kept in the saved file, so a /reload does not reset it.
+function Compose.adWait(now)
+  local db = ns.DB.db
+  local last = db and tonumber(db.adPostedAt) or nil
+  if not last or last > now then return 0 end
+  return math.max(0, Compose.AD_COOLDOWN - (now - last))
+end
+
+-- Must be called from the player's click. Returns true and the channel, or false and a reason as
+-- Compose.post gives it ("AD_WAIT" while the quarter of an hour has not passed).
+function Compose.advertise(now)
+  if Compose.adWait(now) > 0 then return false, "AD_WAIT" end
+  local channel = Compose.adChannel()
+  if not channel then return false, "NO_CHANNEL" end
+  local ok, reason = Compose.post(Compose.AD_TEXT, channel, now)
+  if not ok then return false, reason end
+  ns.DB.db.adPostedAt = now
+  return true, channel
+end

@@ -418,6 +418,48 @@ function T.dev_colours_show_how_a_listing_arrived()
   FM.eq(kindOf(passed), nil, "and gone again with /fm dev off")
 end
 
+-- Asked for 2026-11-29: a button in Settings that tells chat about the addon.
+function T.settings_button_tells_chat_about_the_addon_once_in_a_while()
+  local ns = boot()
+  SlashCmdList.FOREVERMARKETPLACE("")
+  clickTab("settings", ns)
+  FM.posted = {}
+  ns.Compose.resetCooldown()
+  local L = ns.L
+  local function click()
+    for _, f in ipairs(FM.frames) do
+      if f._text == L.SET_AD and f._scripts and f._scripts.OnClick then f._scripts.OnClick(f) return true end
+    end
+    return false
+  end
+  FM.ok(click(), "the button is there")
+  noErrors(ns, "advertise")
+  FM.eq(#FM.posted, 1, "one message")
+  FM.eq(FM.posted[1].chatType, "CHANNEL", "to a channel")
+  FM.eq(FM.posted[1].target, 2, "Trade, when the player is in a city")
+  FM.ok(FM.posted[1].text:find("Forever Marketplace", 1, true), "it names the addon")
+  FM.ok(#FM.posted[1].text <= 255, "it fits in one chat message")
+  FM.ok(not FM.posted[1].text:find("http", 1, true) and not FM.posted[1].text:find("www", 1, true), "no web address")
+  FM.now = FM.now + 60
+  ns.Compose.resetCooldown()
+  click()
+  FM.eq(#FM.posted, 1, "not again within a quarter of an hour")
+  FM.now = FM.now + 15 * 60
+  click()
+  FM.eq(#FM.posted, 2, "again after it")
+  -- outside a city there is no Trade: General then; the hidden network channel never
+  local saved = GetChannelList
+  GetChannelList = function() return 1, "General - Westfall", false, 6, "ForeverNetworkA", false end
+  FM.now = FM.now + 16 * 60
+  ns.Compose.resetCooldown()
+  click()
+  FM.eq(FM.posted[3].target, 1, "General outside a city")
+  for _, ch in ipairs(ns.Compose.channels()) do
+    FM.ok(not ch.name:find("ForeverNetwork", 1, true), "the network channel is never offered for posting")
+  end
+  GetChannelList = saved
+end
+
 function T.every_text_key_used_by_the_views_exists()
   local ns = boot()
   local missing = {}

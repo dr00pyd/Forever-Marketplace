@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.6 (2026-11-29): tell chat about the addon; plus 25 gold
+
+- **Fixed a wrong price:** "your mats +25g (5g for master forge)" was read as 5g. "+25g" is plus 25 gold, and
+  an amount in brackets for something besides is not the price.
+- "WTS Skullflame shield - better price than in AH": the name, then a remark after a dash.
+- "Poral", "Transmuter", "Leather worker".
+- Settings: **Tell chat about the addon**. One click posts one short message about the addon to Trade, or to
+  General outside a city; once every 15 minutes at most. No web address in it.
+- Posting never offers the addons' hidden network channel as a place to post (nobody would see it).
+
 ## 0.5.5 (2026-11-28): see at a glance how a listing arrived
 
 - With `/fm dev on`, the board colours each listing by how it arrived: green heard in your own chat, blue

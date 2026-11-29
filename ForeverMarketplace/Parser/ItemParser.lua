@@ -96,10 +96,15 @@ end
 function It.cleanName(text, lower)
   local words, lows = {}, {}
   local pos = 1
+  local dashAt                       -- the words before a dash standing alone (" - ")
   while true do
     local s, e = lower:find("[%w\128-\255'%-%+%%:%.]+", pos)
     if not s then break end
     local raw = lower:sub(s, e)
+    if not dashAt and #words > 0 and raw:find("^%-+$") and lower:sub(s - 1, s - 1):find("%s")
+        and lower:sub(e + 1, e + 1):find("^%s") then
+      dashAt = #words
+    end
     local lead = #raw:match("^[%-:%.']*")
     local w = raw:sub(lead + 1):gsub("[%-:%.']+$", "")
     if w ~= "" then
@@ -124,6 +129,12 @@ function It.cleanName(text, lower)
     local n = tonumber(lows[first])
     if n and n >= 1 and n <= C.MAX_QUANTITY then qty = n; first = first + 1 end
     while first <= last and EDGE_NOISE[lows[first]] do first = first + 1 end
+    if first > last then return nil end
+  end
+  -- "Skullflame shield - better price than in AH": the name, then a remark after a dash
+  if last - first + 1 > 6 and dashAt and dashAt >= first and dashAt < last then
+    last = dashAt
+    while last >= first and isEdge(lows[last]) do last = last - 1 end
     if first > last then return nil end
   end
   if last - first + 1 > 6 then return nil end        -- a sentence, not a name

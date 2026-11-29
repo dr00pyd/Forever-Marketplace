@@ -496,4 +496,22 @@ function T.own_craft_links_rogues_here_and_prices_talked_about()
   FM.eq(one("any mages selling portal to darnassus from IF?").type, "SERVICE_REQUEST", "any mages selling ...?")
 end
 
+-- from 92 collected lines (batch 10, 2026-11-29)
+function T.plus_gold_extras_in_brackets_and_a_remark_after_a_dash()
+  local helm = one("crafting " .. link(12429, "Stalwart Helm") .. " your mats +25g (5g for master forge)")
+  FM.eq(helm.price_copper, 250000, "+25g is the price; the bracketed 5g is for something besides")
+  FM.eq(helm.materials, "CUSTOMER", "your mats")
+  FM.eq(one("LFW enchanting +15 agi on 2h, your mats").price_copper, nil, "+15 agi is a bonus, not money")
+  FM.eq(one("LFW enchanting, your mats + 5g tip").price_copper, 50000, "an amount after a plus with spaces")
+  local shield = one("WTS Skullflame shield - better price than in AH")
+  FM.eq(shield.type, "SELL", "the name, then a remark after a dash")
+  FM.eq(shield.item_name:lower(), "skullflame shield", "the remark is not part of the name")
+  FM.eq(shield.price_copper, nil, "and no price")
+  FM.eq(one("WTS Enchant Cloak - Lesser Agility formula 5g").item_name:lower():find("lesser agility", 1, true) ~= nil,
+    true, "a short name with a dash in it stays whole")
+  FM.eq(one("WTS Poral to SW, IF 1g").profession, "Portal", "a misspelling")
+  FM.eq(one("LF Transmuter").profession, "Alchemy", "a transmuter is an alchemist")
+  FM.eq(one("LF leather worker for devilsaur set").profession, "Leatherworking", "leather worker in two words")
+end
+
 return T

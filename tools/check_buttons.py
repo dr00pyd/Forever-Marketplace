@@ -31,6 +31,7 @@ BUTTONS = {
     ("SettingsView.lua", 70): ["SET_MINUTES%240"],
     ("SettingsView.lua", 170): ["SET_MARKET_JOIN", "SET_MARKET_LEAVE"],
     ("SettingsView.lua", 190): ["SET_CLEAR"],
+    ("SettingsView.lua", 230): ["SET_AD"],
     ("WatchlistView.lua", 90): ["WATCH_ADD"],
     ("WatchlistView.lua", 80): ["WATCH_REMOVE"],
     ("WatchlistView.lua", 110): ["WATCH_SHOW"],

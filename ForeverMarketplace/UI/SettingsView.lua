@@ -130,6 +130,25 @@ function Settings.create(parent)
   end)
   marketButton:SetPoint("TOPLEFT", x2, -336)
 
+  -- one click: one message about the addon in Trade (or General outside a city)
+  local REASON = { NO_CHANNEL = "POST_ERR_CHANNEL", FAILED = "POST_ERR_FAILED", LOCKED = "POST_ERR_LOCKED",
+    TOO_LONG = "POST_ERR_LONG" }
+  local adButton = Skin.button(view, L.SET_AD, 230, function()
+    local now = U.now()
+    local ok, what = Compose.advertise(now)
+    if ok then
+      ns.Print(L.POST_DONE:format(what.label))
+    elseif what == "AD_WAIT" then
+      ns.Print(L.SET_AD_WAIT:format(math.ceil(Compose.adWait(now) / 60)))
+    elseif what == "WAIT" then
+      ns.Print(L.POST_ERR_WAIT:format(math.ceil(Compose.wait(now))))
+    else
+      ns.Print(L[REASON[what] or "POST_ERR_FAILED"])
+    end
+  end)
+  adButton:SetPoint("TOPLEFT", x2, -372)
+  Skin.tip(adButton, L.SET_AD, L.SET_AD_TIP)
+
   -- column 3: display, notices, data -------------------------------------------------------------------
   local x3 = 2 * COLUMN + 12
   heading(view, L.SET_DISPLAY, x3, -4)

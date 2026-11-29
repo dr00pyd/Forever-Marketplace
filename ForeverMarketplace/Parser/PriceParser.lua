@@ -198,6 +198,12 @@ function plusSomethingElse(lower, e)
   return word ~= nil and not PLUS_TERMS[word]
 end
 
+-- "your mats +25g (5g for master forge)": an amount in brackets for something besides, not the price
+local function extraFor(lower, i, e)
+  return lower:sub(math.max(1, i - 3), i - 1):find("%(%s*$") ~= nil
+    and lower:sub(e + 1, e + 6):find("^%s*for%s+%a") ~= nil
+end
+
 -- Finds every price in `lower`. Returns an array of
 --   { s, e, copper, max (range upper bound or nil), ptype, negotiable, reference }
 -- ordered by position. The caller masks the spans.
@@ -216,7 +222,9 @@ function P.find(lower)
     if amount then
       local skip = select(2, lower:find("^[%d%.,]+", i))
       pos = (skip or i) + 1
-    elseif not (N.isLetter(prev) or prev == "+" or prev == "#" or prev == N.OPEN) then
+    -- ("your mats +25g": a plus in front of an amount in gold is "plus 25 gold", not a bonus)
+    elseif not (N.isLetter(prev) or (prev == "+" and not lower:find("^%d+%s*g%f[%A]", i)
+        and not lower:find("^%d+%s*gold%f[%A]", i)) or prev == "#" or prev == N.OPEN) then
       local copper, e = readMoney(lower, i)
       local maxCopper
       if not copper then
@@ -250,7 +258,8 @@ function P.find(lower)
         out[#out + 1] = {
           s = i, e = e, copper = copper, max = maxCopper,
           ptype = ptype or C.PRICE.UNSPECIFIED, negotiable = neg,
-          reference = isReference(lower, i) or plusSomethingElse(lower, e) or isMeasure(lower, i, e),
+          reference = isReference(lower, i) or plusSomethingElse(lower, e) or isMeasure(lower, i, e)
+            or extraFor(lower, i, e),
         }
         pos = e + 1
         handled = true

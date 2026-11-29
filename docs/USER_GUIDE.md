@@ -67,6 +67,8 @@ right side lists your own completed trades.
 - **Share my own listings**: off by default. When on, listings you created or confirmed are announced to
   the other addons. The badge at the top right shows COMMUNITY once another player's addon has been heard.
 - **Market channel**: join or leave the ForeverMarket chat channel.
+- **Tell chat about the addon**: one click posts one short message about Forever Marketplace to Trade (or
+  General outside a city). Once every 15 minutes at most.
 - **Notices**: the panel, the sound, and notices for favorite players.
 - **Clear all listings** removes what was read from chat or received. Your own listings stay.
 
