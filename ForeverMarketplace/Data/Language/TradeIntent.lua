@@ -63,12 +63,12 @@ Intent.KEYWORDS = {
   { "anybody wants", "OFFER", false },
   -- a question to whoever is listening: "anyone unlock [box]?", "can someone open ...". Like "any": it
   -- counts only when a profession follows. Listed last, so the longer phrases above win.
-  { "can anyone", "LF", false }, { "can someone", "LF", false }, { "can somebody", "LF", false },
+  { "can anyone", "LF", false }, { "can someone", "LF", false }, { "can some one", "LF", false }, { "can somebody", "LF", false },
   { "can i get", "LF", false }, { "could i get", "LF", false }, { "can a", "LF", false },
   { "anyone", "LF", false }, { "anybody", "LF", false }, { "any1", "LF", false }, { "someone", "LF", false },
 }
 -- Request words that never make a buy request out of a mere item link ("anyone seen [X]?").
-Intent.OPEN_QUESTION = { any = true, ["can a"] = true, ["can anyone"] = true, ["can someone"] = true, ["can somebody"] = true,
+Intent.OPEN_QUESTION = { any = true, ["can a"] = true, ["can anyone"] = true, ["can someone"] = true, ["can some one"] = true, ["can somebody"] = true,
   anyone = true, anybody = true, any1 = true, someone = true }
 
 -- Trade-chat abbreviations nobody uses in ordinary conversation: plain words after them are taken as an

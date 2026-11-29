@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.9 (2026-11-30): Swedish and Spanish
+
+- The addon's own texts in Swedish and Spanish, besides English. Settings has a Language row: Auto (the
+  game's language, where the addon has it), English, Svenska, Español. Texts already on screen change after
+  /reload. Only what you read changes: chat is read the same way as before, and what the addon writes to
+  chat or suggests as a whisper stays in English.
+
+From 488 more lines of trade chat (Stormwind and Ironforge, 2026-11-29). Of the clear listings in it, 82 % were
+read fully right at first; now 93 % (held-out part: 51 of 60, now 55 of 60).
+
+- "wts [Turtle Scale Bracers] 15s cheaper than ah" was given the price 15 silver. How far below another price
+  is not the price: it now has none.
+- A recipe given away is an offer: "giving out [Enchanting: Enchant Chest - Greater Intellect] tips
+  appreciated", "FREE ENCHANT int sta (+4) on chest", "opening all [Steel Lockbox] for free".
+- An enchant linked as a spell names its craft: "LF [Enchant Chest - Major Stamina]" is a request for an
+  enchanter.
+- Short requests are read: "Portal IF plz", "Can some one open 2 boxes for me please", "any warlock sumoning?".
+  A warlock's "port" is a summon.
+- One listing where there were two: "Any Engineer can craft Hi-Explosive Bomb?", "LFW [Blacksmithing] -
+  Crafting [A] & [B]", and an enchanter's sign with "Any Enchant: ..." in it (it was also shown as a request).
+- "20g + your mats" is a price.
+- The count of trade chat (`/fm activity`): a line passed on by another addon is dated when it was said, not
+  when it arrived; a listing that names several recipes keeps no recipe id.
+
 ## 0.5.8 (2026-11-29): what goes on in trade chat, counted
 
 - The addon keeps a count of what goes on in trade chat: one row for each listing it reads (selling,

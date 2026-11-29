@@ -193,6 +193,30 @@ function Settings.create(parent)
   end)
   clear:SetPoint("TOPLEFT", x3, -352)
 
+  -- the language of the addon's own texts. Chat is read the same way whatever is chosen.
+  heading(view, L.SET_LANGUAGE, x3, -388)
+  local previousLanguage
+  for _, code in ipairs(ns.Locale.CHOICES) do
+    local b = Skin.button(view, ns.Locale.NAMES[code] or L.SET_LANG_AUTO, 68, function()
+      config().language = code
+      local shown = ns.Locale.apply(code)
+      ns.Print(L.SET_LANG_CHANGED:format(ns.Locale.NAMES[shown] or shown))
+      view:Refresh()
+    end)
+    if previousLanguage then b:SetPoint("LEFT", previousLanguage, "RIGHT", 3, 0) else b:SetPoint("TOPLEFT", x3, -412) end
+    b.Refresh = function(self)
+      if (config().language or "auto") == code then
+        self:LockHighlight()
+        self:SetAlpha(1)
+      else
+        self:UnlockHighlight()
+        self:SetAlpha(0.7)
+      end
+    end
+    controls[#controls + 1] = b
+    previousLanguage = b
+  end
+
   local version = Skin.font(view, "OVERLAY", "GameFontDisableSmall", "RIGHT")
   version:SetPoint("BOTTOMRIGHT", -8, 4)
   version:SetText(L.SET_VERSION:format(ns.VERSION))

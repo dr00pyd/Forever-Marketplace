@@ -14,7 +14,9 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "ForeverMarketplace"))
 PER_CHAR, AIR = 6.5, 8
 
-# (file, width) -> label keys, or literal texts in quotes for formatted labels
+LANGUAGES = ("enUS", "svSE", "esES")
+
+# (file, width) -> label keys ("KEY%240" fills a %d in), or "=text" for a label that is no key
 BUTTONS = {
     ("BrowseView.lua", 60): ["RESET_FILTERS"],
     ("EditListing.lua", 90): ["FORM_READ", "FORM_SAVE", "FORM_CANCEL"],
@@ -29,6 +31,7 @@ BUTTONS = {
     ("ReputationView.lua", 96): ["REP_SAVE_NOTE"],
     ("ReputationView.lua", 110): ["BTN_SELLER"],
     ("SettingsView.lua", 70): ["SET_MINUTES%240"],
+    ("SettingsView.lua", 68): ["SET_LANG_AUTO", "=English", "=Svenska", "=Español"],
     ("SettingsView.lua", 170): ["SET_MARKET_JOIN", "SET_MARKET_LEAVE"],
     ("SettingsView.lua", 190): ["SET_CLEAR"],
     ("SettingsView.lua", 230): ["SET_AD"],
@@ -39,10 +42,12 @@ BUTTONS = {
 
 
 def main():
-    texts = {}
-    with open(os.path.join(ROOT, "Localization", "enUS.lua"), encoding="utf-8") as fh:
-        for m in re.finditer(r'^L\.([A-Z0-9_]+)\s*=\s*"((?:[^"\\]|\\.)*)"', fh.read(), re.M):
-            texts[m.group(1)] = m.group(2)
+    languages = {}
+    for code in LANGUAGES:
+        with open(os.path.join(ROOT, "Localization", code + ".lua"), encoding="utf-8") as fh:
+            languages[code] = {m.group(1): m.group(2) for m in
+                               re.finditer(r'^L\.([A-Z0-9_]+)\s*=\s*"((?:[^"\\]|\\.)*)"', fh.read(), re.M)}
+    texts = languages["enUS"]
     problems, seen = [], set()
     for name in sorted(os.listdir(os.path.join(ROOT, "UI"))):
         if name == "Skin.lua":      # where the button is defined
@@ -61,14 +66,22 @@ def main():
                 problems.append("%s: width %s could not be read" % (name, width))
                 continue
             for label in BUTTONS[key]:
-                label, _, arg = label.partition("%")
-                if label not in texts:
-                    problems.append("%s: text key %s does not exist" % (name, label))
-                    continue
-                text = texts[label].replace("%d", arg) if arg else texts[label]
-                need = len(text) * PER_CHAR + AIR
-                if need > pixels:
-                    problems.append('%s: "%s" needs about %d pixels, the button is %d' % (name, text, need, pixels))
+                if label.startswith("="):
+                    shown = {"": label[1:]}
+                else:
+                    label, _, arg = label.partition("%")
+                    if label not in texts:
+                        problems.append("%s: text key %s does not exist" % (name, label))
+                        continue
+                    shown = {}
+                    for code in LANGUAGES:
+                        text = languages[code].get(label, texts[label])
+                        shown[code] = text.replace("%d", arg) if arg else text
+                for code, text in shown.items():
+                    need = len(text) * PER_CHAR + AIR
+                    if need > pixels:
+                        problems.append('%s: %s "%s" needs about %d pixels, the button is %d'
+                                        % (name, code, text, need, pixels))
     for key in BUTTONS:
         if key not in seen:
             problems.append("%s: no button of width %s any more (remove it from tools/check_buttons.py)" % key)

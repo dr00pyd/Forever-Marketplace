@@ -216,7 +216,7 @@ local function onListingChange(l, what)
   if what ~= "STATUS" then
     -- the recipe, when the listing names exactly one (never a guess between two)
     local named = ns.Recipes.ofListing(l)
-    ns.Activity.observe(l, now, #named == 1 and named[1].id or nil)
+    ns.Activity.observe(l, now, (#named == 1 and named[1].id) or (#named > 1 and false) or nil)
   end
   if l.is_own then
     if what ~= "REPOST" then Sync.announce(l, now) end
@@ -283,6 +283,7 @@ end
 
 local function start()
   local db = DB.init()
+  ns.Locale.apply(db.config.language)      -- before any window is built
   local now = U.now()
   Store.attach(db.listings, db.config, now, C.MAX_LISTINGS, db.tombstones)
   Store.onNew = ns.ItemInfo and ns.ItemInfo.fill or nil

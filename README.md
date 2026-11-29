@@ -8,7 +8,7 @@ private notes about players and see what has been asked for an item before.
 It works on its own. No other program, no account, no website and no internet connection outside the game
 are needed.
 
-Status: **0.5.8, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
+Status: **0.5.9, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
 reputation and sharing are new and still being tested in the game, so expect rough edges and please report
 what you find (see `SUPPORT.md`).
 
@@ -54,6 +54,12 @@ what you find (see `SUPPORT.md`).
   who runs the addon is in, whatever their guild. The addon joins it by itself while either setting is
   on, and leaves it when both are off. Nothing is shown from it in your chat windows.
 - The badge shows COMMUNITY only after another player's addon has actually been heard.
+
+**Languages**
+- The addon's own texts are in English, Swedish and Spanish. Choose under Settings, Language; Auto follows
+  the game's language where the addon has it.
+- Chat is read the same way whatever you choose. What the addon writes to chat or suggests as a whisper is
+  in English, the language of the trade chat.
 
 ## Install
 

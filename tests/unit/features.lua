@@ -628,6 +628,22 @@ function T.activity_rows_say_what_was_listed_and_never_by_whom()
   FM.chat(frame, "WTB " .. link(12363, "Arcane Crystal") .. " 14g", "Buyer Two")
   FM.tick(2)
   FM.eq(#rows, 6, "and again after more than half an hour")
+  -- passed on by another addon twenty minutes after it was said: the row is dated when it was said
+  local before = #rows
+  A.observe({ origin = "CHAT", parser_confidence = 1, listing_type = "SELL", item_id = 777, seller_key = "n:late",
+    faction = "Alliance", relayed_by = "Somebody Else", last_seen_at = FM.now - 1200 }, FM.now)
+  FM.eq(#rows, before + 1, "a passed-on line is a row")
+  FM.eq(rows[#rows].t, FM.now - 1200, "dated when it was said")
+  A.observe({ origin = "CHAT", parser_confidence = 1, listing_type = "SELL", item_id = 777, seller_key = "n:late",
+    faction = "Alliance" }, FM.now)
+  FM.eq(#rows, before + 1, "heard directly as well, within half an hour of that: the same row")
+  A.observe({ origin = "CHAT", parser_confidence = 1, listing_type = "SELL", item_id = 778, seller_key = "n:late",
+    faction = "Alliance", relayed_by = "Somebody Else", last_seen_at = FM.now - 9 * 3600 }, FM.now)
+  FM.eq(rows[#rows].t, FM.now, "a time that far back is not believed")
+  -- two recipes named: no recipe id, never the first of them
+  local two = A.rowFor({ listing_type = "SERVICE_OFFER", profession = "Enchanting", spell_id = 20034 }, FM.now, false)
+  FM.eq(two.sp, nil, "no pick between two recipes")
+  rows[#rows], rows[#rows - 1] = nil, nil
   -- listings typed into the addon are not chat
   assert(ns.ListingStore.createManual({ listing_type = "SELL", item_name = "Mooncloth", item_id = 14342,
     price_copper = 200000, price_type = "UNIT" }, ns.Events.ownMeta()))

@@ -137,6 +137,9 @@ L.SET_DATA_HELP = "Listings are stored on your computer only, in this addon's sa
 L.SET_CLEAR = "Clear all listings"
 L.SET_CLEARED = "All listings were removed."
 L.SET_STATS = "Listings in memory: %d (limit %d). Messages read this session: %d, of which %d were listings."
+L.SET_LANGUAGE = "Language"
+L.SET_LANG_AUTO = "Auto"
+L.SET_LANG_CHANGED = "Language: %s. Type /reload to change the texts already on screen."
 
 -- Minimap / slash
 L.MINIMAP_TIP_1 = "Left-click to open or close."

@@ -23,6 +23,7 @@ local DEFAULT_CONFIG = {
   dev = false,
   collect = false,
   showOwn = true,
+  language = "auto",       -- the language of the addon's own texts: "auto" (the game's), or one chosen in Settings
   minimap = { show = true, angle = 215 },
   window = { width = 980, height = 600 },
   ui = { tab = "browse", sort = "newest" },

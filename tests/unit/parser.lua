@@ -514,4 +514,40 @@ function T.plus_gold_extras_in_brackets_and_a_remark_after_a_dash()
   FM.eq(one("LF leather worker for devilsaur set").profession, "Leatherworking", "leather worker in two words")
 end
 
+function T.differences_recipes_given_away_and_short_requests()
+  local function listings(text) return (parse(text)).listings end
+  local GREATER_INT = "|cffffd000|Henchant:13663|h[Enchanting: Enchant Chest - Greater Intellect]|h|r"
+  local bracers = one("wts " .. link(8198, "Turtle Scale Bracers") .. " 15s cheaper than ah")
+  FM.eq(bracers.type, "SELL", "still for sale")
+  FM.eq(bracers.price_copper, nil, "how far below another price is not the price")
+  FM.eq(one("LFW Alchemy CD available. 20g + your mats.").price_copper, 200000, "an amount plus whose materials")
+  local giving = one("giving out " .. GREATER_INT .. " tips appriciated /w me!")
+  FM.eq(giving.type, "SERVICE_OFFER", "a recipe given away is an offer")
+  FM.eq(giving.profession, "Enchanting", "of its craft")
+  FM.eq(giving.price_copper, nil, "tips are no price")
+  FM.eq(#listings("thx for the free " .. GREATER_INT), 0, "thanks for one is not an offer")
+  local spell = one("LF |cff71d5ff|Hspell:20026:0|h[Enchant Chest - Major Stamina]|h|r")
+  FM.eq(spell.type, "SERVICE_REQUEST", "an enchant linked as a spell")
+  FM.eq(spell.profession, "Enchanting", "names its craft")
+  FM.eq(one("FREE ENCHANT int sta (+4) on chest, brace").price_copper, 0, "free and the craft, said plainly")
+  local boxes = one("opening all [Steel Lockbox] for free")
+  FM.eq(boxes.type, "SERVICE_OFFER", "opening a box named in brackets")
+  FM.eq(boxes.profession, "Lockpicking", "is lockpicking")
+  local port = one("Portal IF plz")
+  FM.eq(port.type, "SERVICE_REQUEST", "a service and a please")
+  FM.eq(port.profession, "Portal", "the portal")
+  FM.eq(#listings("portal plz lol no"), 0, "a remark is not a request")
+  FM.eq(one("Can some one open 2 boxes for me please").profession, "Lockpicking", "boxes to open")
+  FM.eq(one("any warlock sumoning?").profession, "Summon", "a misspelling")
+  FM.eq(one("WTB Lock port to mount hyjal! paying well!!!").profession, "Summon", "a warlock's port is a summon")
+  local bomb = listings("Any Engineer can craft Hi-Explosive Bomb?")
+  FM.eq(#bomb, 1, "one question, one request")
+  FM.eq(bomb[1].type, "SERVICE_REQUEST", "a request")
+  local sign = listings("[Enchanting] 300 SKILL MAX! LFW: FIERY || 8% MOVE SPEED & more! Any Enchant: Leveling, Professions & Endgame! /w me")
+  FM.eq(#sign, 1, "'Any Enchant:' is a heading in the offer")
+  FM.eq(sign[1].type, "SERVICE_OFFER", "an offer")
+  FM.eq(one("LF Thorium Shield Spike-> I PAY 11G FOR YOU TO ENCHANT MY SHIELD").profession, "Blacksmithing",
+    "the thing named says who makes it")
+end
+
 return T

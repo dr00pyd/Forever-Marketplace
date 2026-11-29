@@ -3,7 +3,7 @@
 local T = {}
 local link = FM.link
 
-local function boot()
+local function boot(saved)
   FM.player = { first = "Tester", last = "Testsson", guid = "Player-1-0000ABCD" }
   FM.now = 1800000000
   FM.tickers, FM.printed, FM.whispers, FM.posted = {}, {}, {}, {}
@@ -12,7 +12,7 @@ local function boot()
   ForeverMarketplaceFrame, ForeverMarketplaceEditFrame, ForeverMarketplacePostFrame = nil, nil, nil
   ForeverMarketplaceNotice = nil
   FM.installScrollBox()
-  local ns, frame = FM.boot(nil)
+  local ns, frame = FM.boot(saved)
   ns.Compose.resetCooldown()
   ns.Notifications.reset()
   return ns, frame
@@ -458,6 +458,102 @@ function T.settings_button_tells_chat_about_the_addon_once_in_a_while()
     FM.ok(not ch.name:find("ForeverNetwork", 1, true), "the network channel is never offered for posting")
   end
   GetChannelList = saved
+end
+
+-- The order of the %d and %s in a text, which a translation must keep.
+local function slots(text)
+  local out = {}
+  for spec in text:gmatch("%%[%-%d%.]*([%a%%])") do out[#out + 1] = spec end
+  return table.concat(out)
+end
+
+function T.every_language_has_every_text_with_the_same_blanks()
+  local ns = boot()
+  local english = ns.Locale.english
+  for code, texts in pairs(ns.Locales) do
+    for key, text in pairs(english) do
+      local own = texts[key]
+      if key == "TITLE" or key:find("^WHISPER_TEMPLATE_") then
+        FM.eq(own, nil, code .. " " .. key .. ": written to another player, stays English")
+      else
+        FM.ok(type(own) == "string" and own ~= "", code .. " has no text for " .. key)
+        FM.eq(slots(own), slots(text), code .. " " .. key .. ": the blanks to fill in")
+        FM.eq(select(2, own:gsub("|c%x%x%x%x%x%x%x%x", "")), select(2, text:gsub("|c%x%x%x%x%x%x%x%x", "")),
+          code .. " " .. key .. ": colours")
+        FM.eq(select(2, own:gsub("|r", "")), select(2, text:gsub("|r", "")), code .. " " .. key .. ": colour ends")
+      end
+    end
+    for key in pairs(texts) do FM.ok(english[key] ~= nil, code .. " has a text nothing uses: " .. key) end
+  end
+end
+
+function T.a_saved_language_is_shown_from_the_first_window()
+  for _, case in ipairs({ { "svSE", "Bläddra" }, { "esES", "Explorar" } }) do
+    FM.frames = {}
+    local ns, frame = boot({ config = { language = case[1] } })
+    FM.eq(ns.Locale.current, case[1], "the saved language")
+    FM.eq(ns.L.TAB_BROWSE, case[2], "a tab in " .. case[1])
+    FM.eq(ns.L.WHISPER_TEMPLATE_SELL, ns.Locale.english.WHISPER_TEMPLATE_SELL, "a whisper is written in English")
+    FM.chat(frame, "WTS " .. link(14046, "Runecloth Bag") .. " 5g each", "Seller One")
+    FM.chat(frame, "LFW enchanting crusader your mats 10g", "Chanter")
+    FM.tick(1)
+    assert(ns.ListingStore.createManual({ listing_type = "SELL", item_name = "Mooncloth", price_copper = 200000,
+      price_type = "UNIT" }, ns.Events.ownMeta()))
+    assert(ns.Watchlist.add({ kind = "text", text = "runecloth" }, FM.now))
+    SlashCmdList.FOREVERMARKETPLACE("")
+    for _, tab in ipairs(ns.MainWindow.TABS) do
+      clickTab(tab.key, ns)
+      noErrors(ns, case[1] .. " tab " .. tab.key)
+    end
+    -- nothing on the screen is still the English text of a key that has a translation
+    local left = {}
+    for key, text in pairs(ns.Locale.english) do
+      if ns.L[key] ~= text and #text >= 4 then left[text] = key end
+    end
+    for _, f in ipairs(FM.frames) do
+      local shown = rawget(f, "_text")
+      if type(shown) == "string" and left[shown] then
+        error(case[1] .. ": still in English on the screen: " .. left[shown] .. " = " .. shown)
+      end
+    end
+  end
+end
+
+function T.the_language_follows_the_game_or_the_choice_in_settings()
+  -- a Spanish game: Spanish without asking
+  GetLocale = function() return "esMX" end
+  local ns = boot()
+  FM.eq(ns.Locale.current, "esES", "Mexican Spanish is Spanish")
+  FM.eq(ns.L.TAB_SETTINGS, "Ajustes", "shown in it")
+  -- ... unless English was chosen
+  ns = boot({ config = { language = "enUS" } })
+  FM.eq(ns.L.TAB_SETTINGS, "Settings", "the choice goes before the game's language")
+  GetLocale = function() return "deDE" end
+  ns = boot()
+  FM.eq(ns.Locale.current, "enUS", "a language the addon does not have: English")
+  GetLocale = nil
+  -- a saved value that is no language
+  ns = boot({ config = { language = "xxXX" } })
+  FM.eq(ns.Locale.current, "enUS", "an unknown choice is English")
+  ns = boot({ config = { language = 7 } })
+  FM.eq(ns.DB.config().language, "auto", "a value that is not text is put right")
+
+  -- chosen in Settings
+  FM.frames = {}
+  ns = boot()
+  SlashCmdList.FOREVERMARKETPLACE("")
+  clickTab("settings", ns)
+  local pressed
+  for _, f in ipairs(FM.frames) do
+    if rawget(f, "_text") == "Svenska" and f._scripts.OnClick then pressed = f end
+  end
+  FM.ok(pressed ~= nil, "a button for Swedish")
+  pressed._scripts.OnClick(pressed)
+  noErrors(ns, "choosing a language")
+  FM.eq(ns.DB.config().language, "svSE", "the choice is saved")
+  FM.eq(ns.L.TAB_BROWSE, "Bläddra", "texts written from now on are Swedish")
+  FM.ok(FM.printed[#FM.printed]:find("Svenska", 1, true) ~= nil, "the player is told")
+  FM.ok(FM.printed[#FM.printed]:find("/reload", 1, true) ~= nil, "and how to change what is already on screen")
 end
 
 function T.every_text_key_used_by_the_views_exists()

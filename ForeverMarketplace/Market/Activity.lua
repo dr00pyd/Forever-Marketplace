@@ -13,6 +13,7 @@ ns.Activity = A
 A.MAX_ROWS = 2000
 A.MAX_AGE = 14 * 24 * 60 * 60
 A.REPEAT = 30 * 60               -- the same listing again within this time is the same row
+A.PASSED_ON_MAX = 2 * 60 * 60    -- a line passed on by another addon is dated when it was said, if that is this recent
 
 -- t when (unix seconds)
 -- y kind: "S" selling, "B" buying, "T" trade, "O" service offered, "R" service asked for
@@ -88,7 +89,9 @@ function A.rowFor(l, now, spellId)
   end
   local row = { t = now, y = kind, i = item, pr = service and craft or nil }
   if service then
-    local spell = spellId or l.spell_id
+    -- spellId false: the listing names more than one recipe, and none is picked
+    local spell = spellId
+    if spell == nil then spell = l.spell_id end
     if wholeNumber(spell, 1, 2147483647) then row.sp = spell end
     local mats = l.materials_requirement or l.materials
     if mats == C.MATS.CUSTOMER then row.m = "c" elseif mats == C.MATS.CRAFTER then row.m = "k" end
@@ -111,13 +114,18 @@ end
 function A.observe(l, now, spellId)
   if l.origin ~= C.ORIGIN.CHAT then return false end                    -- not typed into the addon, not shared
   if (l.parser_confidence or 0) < C.UNSURE_BELOW then return false end  -- not what the board hides as unsure
-  local row = A.rowFor(l, now, spellId)
+  -- A line another addon passed on arrives later than it was said, often many at once after logging in.
+  -- Its row is dated when it was said, so the hour it belongs to is the right one.
+  local when = now
+  local said = l.last_seen_at
+  if l.relayed_by and wholeNumber(said, 1, now) and now - said <= A.PASSED_ON_MAX then when = said end
+  local row = A.rowFor(l, when, spellId)
   if not row then return false end
   local key = table.concat({ tostring(l.seller_key or l.seller_character_name), row.y, tostring(row.i),
     tostring(row.pr), tostring(row.sp), tostring(row.p) }, "|")
   local last = lately[key]
-  if last and now - last < A.REPEAT then return false end
-  lately[key] = now
+  if last and math.abs(when - last) < A.REPEAT then return false end
+  if not last or when > last then lately[key] = when end
   rows[#rows + 1] = row
   if #rows > A.MAX_ROWS + 100 then trim(now) end
   return true
@@ -128,8 +136,7 @@ function A.counts(now, seconds)
   local out = { S = 0, B = 0, T = 0, O = 0, R = 0 }
   for i = #rows, 1, -1 do
     local r = rows[i]
-    if now - r.t > seconds then break end
-    out[r.y] = (out[r.y] or 0) + 1
+    if now - r.t <= seconds then out[r.y] = (out[r.y] or 0) + 1 end
   end
   return out
 end
@@ -137,7 +144,7 @@ end
 function A.sweep(now)
   trim(now)
   for key, t in pairs(lately) do
-    if now - t >= A.REPEAT then lately[key] = nil end
+    if now - t >= A.PASSED_ON_MAX + A.REPEAT then lately[key] = nil end
   end
 end
 

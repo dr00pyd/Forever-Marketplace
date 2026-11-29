@@ -194,8 +194,18 @@ end
 local PLUS_TERMS = { tip = true, tips = true, mat = true, mats = true, materials = true, fee = true, cod = true,
   loom = true }
 function plusSomethingElse(lower, e)
-  local word = lower:sub(e + 1, e + 24):match("^%s*%+%s*/?(%a+)")
+  local tail = lower:sub(e + 1, e + 24)
+  local word = tail:match("^%s*%+%s*/?(%a+)")
+  -- "20g + your mats", "5g + own mats": whose materials is a term of the deal too
+  if word and tail:find("^%s*%+%s*/?%a+%s+mat") then return false end
   return word ~= nil and not PLUS_TERMS[word]
+end
+
+-- "15s cheaper than ah", "2g less than AH", "5g below ah": how far from another price, not the price
+local function isDifference(lower, e)
+  local tail = lower:sub(e + 1, e + 14)
+  return tail:find("^%s*cheaper%f[%A]") ~= nil or tail:find("^%s*less%s+than") ~= nil
+    or tail:find("^%s*below%s+ah%f[%A]") ~= nil or tail:find("^%s*under%s+ah%f[%A]") ~= nil
 end
 
 -- "your mats +25g (5g for master forge)": an amount in brackets for something besides, not the price
@@ -259,7 +269,7 @@ function P.find(lower)
           s = i, e = e, copper = copper, max = maxCopper,
           ptype = ptype or C.PRICE.UNSPECIFIED, negotiable = neg,
           reference = isReference(lower, i) or plusSomethingElse(lower, e) or isMeasure(lower, i, e)
-            or extraFor(lower, i, e),
+            or extraFor(lower, i, e) or isDifference(lower, e),
         }
         pos = e + 1
         handled = true
