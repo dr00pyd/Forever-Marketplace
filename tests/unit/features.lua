@@ -578,6 +578,36 @@ end
 -- ---------------------------------------------------------------------------------------------------
 -- Price statistics
 -- ---------------------------------------------------------------------------------------------------
+-- The saved price rows are a format others may read for a long time: five keys, never who said it.
+function T.a_price_row_holds_its_five_keys_and_nothing_about_players()
+  local ns, frame = boot()
+  FM.chat(frame, "WTS " .. link(12363, "Arcane Crystal") .. " 18g", "Seller One")
+  FM.chat(frame, "WTB " .. link(12363, "Arcane Crystal") .. " 12g", "Buyer Two")
+  FM.tick(2)
+  local rows = ForeverMarketplaceDB.prices[12363]
+  FM.eq(#rows, 2, "two rows")
+  local allowed = { t = true, p = true, k = true, f = true, r = true }
+  for _, row in ipairs(rows) do
+    for key, value in pairs(row) do
+      FM.ok(allowed[key], "only t, p, k, f, r in a row, found " .. tostring(key))
+      FM.ok(type(value) ~= "table", "plain values")
+      if type(value) == "string" then
+        FM.ok(not value:find("Seller", 1, true) and not value:find("Buyer", 1, true) and not value:find("Player-", 1, true),
+          "no name or player id")
+      end
+    end
+    FM.ok(row.f == "alliance" or row.f == "horde", "the side of the character that heard it")
+    FM.ok(row.r == nil or (type(row.r) == "string" and row.r ~= "unknown"), "the ruleset, or nothing when unknown")
+    FM.eq(row.p % 1, 0, "whole copper")
+  end
+  -- a file somebody edited: extra keys are dropped when it is loaded
+  rows[1].name, rows[1].msg = "Seller One", "WTS ..."
+  ns.PriceHistory.attach(ForeverMarketplaceDB.prices)
+  FM.eq(rows[1].name, nil, "a name in a row does not survive loading")
+  FM.eq(rows[1].msg, nil, "nor a message")
+  FM.eq(ns.PriceHistory.summary(12363, "S", FM.now).n, 1, "and the prices still count")
+end
+
 function T.asking_prices_are_collected_per_item()
   local ns, frame = boot()
   local H = ns.PriceHistory

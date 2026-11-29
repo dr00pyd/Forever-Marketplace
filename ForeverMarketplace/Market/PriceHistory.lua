@@ -13,7 +13,13 @@ H.MAX_ITEMS = 1500
 H.WINDOW = 30 * 24 * 60 * 60     -- observations older than this are not counted
 H.RECENT = 7 * 24 * 60 * 60      -- "lately", for the trend
 H.REPEAT = 30 * 60               -- the same price again within this time is the same observation
-local prices = {}                -- item id -> array of { t, p, k }  (k: "S" asked by sellers, "B" offered by buyers)
+-- item id -> array of { t, p, k, f, r }
+--   t when (unix seconds), p copper for ONE item, k "S" asked by sellers or "B" offered by buyers,
+--   f "alliance" or "horde" (the saved file is shared by every character of the account),
+--   r the ruleset, left out when it is not known.
+-- A row holds these five and nothing else: never a name, an id of a player, a message or a channel.
+local prices = {}
+local ROW_KEYS = { t = true, p = true, k = true, f = true, r = true }
 
 function H.attach(backing)
   prices = backing
@@ -23,7 +29,13 @@ function H.attach(backing)
     else
       for i = #rows, 1, -1 do
         local r = rows[i]
-        if type(r) ~= "table" or type(r.t) ~= "number" or type(r.p) ~= "number" then table.remove(rows, i) end
+        if type(r) ~= "table" or type(r.t) ~= "number" or type(r.p) ~= "number" then
+          table.remove(rows, i)
+        else
+          for key in pairs(r) do
+            if not ROW_KEYS[key] then r[key] = nil end      -- a file that was edited: only the five stay
+          end
+        end
       end
     end
   end
@@ -45,6 +57,8 @@ function H.observe(l, now)
     or (l.price_type == C.PRICE.UNSPECIFIED and (l.quantity == nil or l.quantity == 1))
   if not unit or l.quantity_in_stacks then return false end
   local kind = l.listing_type == C.TYPE.SELL and "S" or "B"
+  local side = (l.faction == "Alliance" and "alliance") or (l.faction == "Horde" and "horde") or nil
+  local rules = (type(l.ruleset) == "string" and l.ruleset ~= "" and l.ruleset ~= "unknown") and l.ruleset or nil
   local rows = prices[l.item_id]
   if not rows then
     if count() >= H.MAX_ITEMS then
@@ -62,9 +76,9 @@ function H.observe(l, now)
   for i = #rows, 1, -1 do
     local r = rows[i]
     if now - r.t > H.REPEAT then break end
-    if r.p == l.price_copper and r.k == kind then return false end
+    if r.p == l.price_copper and r.k == kind and r.f == side and r.r == rules then return false end
   end
-  rows[#rows + 1] = { t = now, p = l.price_copper, k = kind }
+  rows[#rows + 1] = { t = now, p = l.price_copper, k = kind, f = side, r = rules }
   while #rows > H.PER_ITEM do table.remove(rows, 1) end
   return true
 end

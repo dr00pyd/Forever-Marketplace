@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.7 (2026-11-29): asking prices remember faction and ruleset
+
+- Asking prices remember the faction and the ruleset they were seen on (the saved file is shared by every
+  character of the account). A price row holds the price, the time, asked or offered, faction and ruleset,
+  and nothing else: anything more is dropped when the file is loaded.
+
 ## 0.5.6 (2026-11-29): tell chat about the addon; plus 25 gold
 
 - **Fixed a wrong price:** "your mats +25g (5g for master forge)" was read as 5g. "+25g" is plus 25 gold, and
