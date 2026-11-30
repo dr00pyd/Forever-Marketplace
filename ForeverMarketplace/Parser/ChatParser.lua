@@ -1089,6 +1089,20 @@ function Chat.parse(raw)
       doingOffer = true
       if not profAt then offerHint = boxes and "Lockpicking" or "Portal" end
     end
+    -- "Hello adventurers I can open the boxes for u (225skill) Tips welcome": what the poster can do with
+    -- boxes, and a term of the deal
+    local dealTerm = S.tipsOnly(lower) or #prices > 0 or P.isFree(lower)
+    if boxes and dealTerm and (N.findWord(lower, "can open") or N.findWord(lower, "will open"))
+        and not lower:find("?", 1, true) and not N.findWord(lower, "lf") and not N.findWord(lower, "wtb")
+        and not N.findWord(lower, "anyone") and not N.findWord(lower, "who") then
+      doingOffer = true
+      if not profAt then offerHint = "Lockpicking" end
+    end
+    -- "Lockpick 225 close to Auctioneer, Tip welcome": the craft and the skill first, and a term of the deal
+    if dealTerm and lower:find("^%s*lock%s?pick%a*%s+%d%d%d%f[%D]") and not lower:find("?", 1, true) then
+      doingOffer = true
+      if not profAt then offerHint = "Lockpicking" end
+    end
     -- "Enchant shield +9 stamina dm me!", "FIERY WEAPON on your weapon 5 gold dm me!": an enchant named first,
     -- and how to get in touch
     local firstEnchant = (S.enchantNames(text, lower) or ""):match("^[^,]+")
@@ -1113,6 +1127,12 @@ function Chat.parse(raw)
     if serviceLink and not lower:find("?", 1, true)
         and (P.isFree(lower) or S.tipsOnly(lower) or N.findWord(lower, "giving out"))
         and not N.findWord(lower, "thanks") and not N.findWord(lower, "thx") and not N.findWord(lower, "ty") then
+      doingOffer = true
+    end
+    -- "[Enchanting: Enchant Weapon - Fiery Weapon]" and nothing else: a recipe held up in trade chat is
+    -- what its owner does
+    if serviceLink and not doingOffer
+        and raw:gsub("|c.-|H.-|h.-|h|r", ""):find("^[%s%p]*$") then
       doingOffer = true
     end
     -- "[Enchanting] @SW. Can do: Fiery, ...", "[Enchanting] Chest: +8 Int || Gloves: ...",
@@ -1246,6 +1266,56 @@ function Chat.parse(raw)
   result.isAd = #result.listings > 0
   result.reason = result.isAd and "ok" or "nothing_parsed"
   return result
+end
+
+-- What can only be seen once the whole message is read.
+local parseOnce = Chat.parse
+local function afterwards(result, raw)
+  if not result.isAd or type(raw) ~= "string" then return result end
+  local lower = N.lower(raw)
+  -- "WTB 200 gold 1 bronze": gold is what is asked for, so the amount is no price and nothing is traded
+  -- ("WTB 200 gold bars" is goods: only gold followed by a number, a sign or nothing)
+  local afterGold = lower:match("^%s*wtb%s+%d+%s*gold(.*)$") or lower:match("^%s*buying%s+%d+%s*gold(.*)$")
+  if afterGold and (afterGold:find("^%s*$") or afterGold:find("^%s*[%d%p]")) then
+    result.listings, result.isAd, result.reason = {}, false, "joke"
+    return result
+  end
+  local question = lower:find("?", 1, true)
+  -- An offer put to the customer: "need port?", "Need a box pried open? Let me help (tips are welcome)",
+  -- "Buy portal to Darnassus from SW!". Only for a service that is never goods.
+  if #result.listings == 1 then
+    local l = result.listings[1]
+    if l.type == T.SERVICE_REQUEST and S.PURE_SERVICE[l.profession or ""] then
+      local rest = lower:match("^%s*need%s+[^%?]-%?(.*)$")
+      if rest and ((rest:find("^[%s%p]*$") and #lower <= 14) or N.findWord(rest, "let me help")
+          or N.findWord(rest, "i can") or S.tipsOnly(rest)) then
+        l.type = T.SERVICE_OFFER
+      elseif lower:find("^%s*buy%s") and lower:find("!", 1, true) and not question then
+        l.type = T.SERVICE_OFFER
+      end
+    end
+  end
+  -- "Opening Portals to Stormwind, Ironforge or Darnassus! Also have MAX water!", "WTS portals and level 55
+  -- water": a mage offering portals who also names water sells that too. No price is taken over.
+  local portals, water = false, false
+  for _, l in ipairs(result.listings) do
+    if l.type == T.SERVICE_OFFER and l.profession == "Portal" then portals = true end
+    if l.item_name and N.lower(l.item_name):find("water", 1, true) then water = true end
+  end
+  if portals and not water and not question and not N.findWord(lower, "no water")
+      and (N.findWord(lower, "water") or N.findWord(lower, "waters") or lower:find("%d%s*waters?%f[%A]")) then
+    local also = parseOnce("WTS mage water").listings[1]
+    if also then
+      also.flags.no_intent_word = true
+      also.confidence = math.min(also.confidence or 1, 0.7)
+      result.listings[#result.listings + 1] = also
+    end
+  end
+  return result
+end
+
+function Chat.parse(raw)
+  return afterwards(parseOnce(raw), raw)
 end
 
 -- True when a parsed message deserves a second look by a developer: it looked like trade but gave no

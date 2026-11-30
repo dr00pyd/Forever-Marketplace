@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.11 (2026-11-30): more of the chat read
+
+- `/fm w <name>` opens a whisper to a player, also one whose name is two words (the game's own /w takes
+  the second word as the message).
+
+From 542 more lines of chat (2026-11-30). Of the clear listings in them, 84 % were read fully right at
+first; now 89 %:
+
+- Misspelled crafts are read: "LF Balcksmith", "lf a 300 skilled tailour", "WTB arcanite transmution", "WTB
+  Portall Darnassus", "LF Crusader Enchantment".
+- A rogue saying what they do is an offer: "I can open the boxes for u (225skill) Tips welcome", "Lockpick
+  225 close to Auctioneer, Tip welcome".
+- "WTB 200 gold 1 bronze" was read as buying bronze for 200 gold. Gold asked for is no price: the line is
+  not a listing.
+- Groups: a quest held up with a call for company is a search for a group ("[Bloodscalp Ears] anyone ?",
+  "LF [Mai'Zoth]"). "LFM Rogue to open [Thorium Lockbox]" is work for a rogue, not a group.
+
+From the lines of trade chat that were still read wrongly:
+
+- A recipe held up with nothing else said, "[Enchanting: Enchant Weapon - Fiery Weapon]", is an offer of
+  that craft.
+- An offer put to the customer is an offer: "need port?", "Need a box pried open? Let me help (tips are
+  welcome)", "Buy portal to Darnassus from SW!". "need port to IF" is still a request.
+- A mage offering portals who also names water sells that too: "Opening Portals to Stormwind, Ironforge or
+  Darnassus! Also have MAX water!" gives the portals and mage water. The portals' price is not taken over.
+
 ## 0.5.10 (2026-11-30): Groups
 
 - A Groups tab: who is looking for a group, and which groups are looking for players. Read from the same

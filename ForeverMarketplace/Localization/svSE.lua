@@ -139,7 +139,7 @@ L.SET_LANG_CHANGED = "Språk: %s. Skriv /reload för att byta de texter som reda
 -- Minimap / slash
 L.MINIMAP_TIP_1 = "Vänsterklicka för att öppna eller stänga."
 L.MINIMAP_TIP_2 = "Dra för att flytta knappen."
-L.SLASH_HELP = "Kommandon: /fm (öppna eller stäng), /fm test <meddelande> (visa hur ett meddelande läses), /fm status, /fm activity (handelschatten senaste dygnet), /fm net (addons inom räckhåll), /fm net ping (be dem svara)"
+L.SLASH_HELP = "Kommandon: /fm (öppna eller stäng), /fm test <meddelande> (visa hur ett meddelande läses), /fm status, /fm activity (handelschatten senaste dygnet), /fm net (addons inom räckhåll), /fm net ping (be dem svara), /fm w <namn> (viska till en spelare, även en med namn i två ord)"
 L.SLASH_ACTIVITY = "Läst ur handelschatten de senaste 24 timmarna: %d säljes, %d köpes, %d byten, %d erbjudna tjänster, %d efterfrågade tjänster."
 L.NET_OFF = "Inget skickas eller tas emot: båda inställningarna under Mellan addons är av."
 L.NET_REACH = "Räckvidd nu: %s."

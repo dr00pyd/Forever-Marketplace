@@ -371,6 +371,10 @@ local function slash(input)
     ns.Bus.fire("TOGGLE_WINDOW")
   elseif cmd == "test" and rest ~= "" then
     slashTest(rest)
+  elseif (cmd == "w" or cmd == "whisper") and rest ~= "" then
+    -- A name in two words cannot be typed after the game's own /w: the second word is taken as the
+    -- message. Here the whole rest is the name, and the chat box opens addressed to it.
+    ns.ListingDetails.openWhisperTo(rest, nil, "")
   elseif cmd == "status" then
     ns.Print(L.SLASH_STATUS:format(ns.VERSION, Store.liveCount(U.now()), E.stats.read, ns.Log.count))
     for _, line in ipairs(ns.Log.last) do ns.Print(line) end

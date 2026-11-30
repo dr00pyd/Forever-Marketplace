@@ -590,6 +590,17 @@ function T.choosing_a_language_asks_and_loads_the_interface_again()
   ReloadUI = nil
 end
 
+function T.a_two_word_name_can_be_whispered_from_the_command()
+  local ns = boot()
+  SlashCmdList.FOREVERMARKETPLACE("w Testchar Testson")
+  FM.eq(FM.whispers[#FM.whispers].name, "Testchar Testson", "both words are the name")
+  FM.eq(FM.whispers[#FM.whispers].text, "", "and nothing is written for the player")
+  local before = #FM.whispers
+  SlashCmdList.FOREVERMARKETPLACE("w")
+  FM.eq(#FM.whispers, before, "no name: the list of commands, no whisper")
+  noErrors(ns, "whisper command")
+end
+
 function T.groups_tab_shows_who_is_looking_for_a_group()
   local ns, frame = boot()
   FM.eq(ns.DB.config().channels.lfg, true, "Looking For Group is read")

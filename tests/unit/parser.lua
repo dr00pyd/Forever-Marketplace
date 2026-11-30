@@ -184,7 +184,9 @@ end
 -- from the real lines of 2026-11-26 (batch 5), with the counter-examples that must stay unread
 function T.class_signs_free_enchants_and_lf_work()
   local sign = parse("MAGE SERVICE - Portals, 55 LVL water, [Enchanting] /[Tailoring] for tips")
-  FM.eq(#sign.listings, 3, "a class sign: portal, enchanting, tailoring")
+  FM.eq(#sign.listings, 4, "a class sign: portal, enchanting, tailoring, and the water as goods")
+  FM.eq(sign.listings[4].item_name, "mage water", "the water")
+  FM.eq(sign.listings[4].price_copper, nil, "with no price taken over")
   FM.eq(sign.listings[1].type, "SERVICE_OFFER", "a sign is an offer")
   FM.eq(parse("customer service here sucks, enchanting for tips my ass").isAd, false, "not a sign")
   local free = one("FREE FIERY WEAPON ENCHANT in Stormwind! Bring your own mats (2x Small Radiant Shard"
@@ -512,6 +514,56 @@ function T.plus_gold_extras_in_brackets_and_a_remark_after_a_dash()
   FM.eq(one("WTS Poral to SW, IF 1g").profession, "Portal", "a misspelling")
   FM.eq(one("LF Transmuter").profession, "Alchemy", "a transmuter is an alchemist")
   FM.eq(one("LF leather worker for devilsaur set").profession, "Leatherworking", "leather worker in two words")
+end
+
+function T.offers_put_to_the_customer_water_beside_portals_and_a_recipe_alone()
+  local FIERY = "|cffffd000|Henchant:13898|h[Enchanting: Enchant Weapon - Fiery Weapon]|h|r"
+  -- a recipe held up and nothing else said
+  local alone = one(FIERY)
+  FM.eq(alone.type, "SERVICE_OFFER", "a recipe alone is what its owner does")
+  FM.eq(alone.profession, "Enchanting", "of its craft")
+  FM.eq(parse(FIERY .. " lol").isAd, false, "with a remark it is talk")
+  FM.eq(parse("thx for " .. FIERY).isAd, false, "and so is thanks for one")
+  FM.eq(parse(link(14046, "Runecloth Bag")).isAd, false, "an item alone is not an offer: it may be shown, not sold")
+  -- the question is put to the customer
+  FM.eq(one("need port?").type, "SERVICE_OFFER", "'need port?' is asked by the one who makes them")
+  FM.eq(one("need port to IF").type, "SERVICE_REQUEST", "without the question it is a need")
+  FM.eq(one("need a port to Darnassus? anyone").type, "SERVICE_REQUEST", "a longer question is still a need")
+  local boxes = one("Need a box pried open? Let me help (tips are welcome). Up to [Steel Lockbox]")
+  FM.eq(boxes.type, "SERVICE_OFFER", "'let me help' says who is offering")
+  FM.eq(boxes.profession, "Lockpicking", "boxes")
+  FM.eq(one("Buy portal to Darnassus from SW!").type, "SERVICE_OFFER", "'Buy ...!' is said by the seller")
+  FM.eq(one("buying portal to Darnassus").type, "SERVICE_REQUEST", "'buying' by the buyer")
+  -- water beside portals
+  local both = parse("Opening Portals to Stormwind, Ironforge or Darnassus! Also have MAX water! Tips welcome")
+  FM.eq(#both.listings, 2, "portals and water")
+  FM.eq(both.listings[1].profession, "Portal", "the portals")
+  FM.eq(both.listings[2].type, "SELL", "the water is goods")
+  FM.eq(both.listings[2].item_name, "mage water", "by its name")
+  local priced = parse("WTS portals 1g and level 55 water, i can come to your city too!")
+  FM.eq(priced.listings[#priced.listings].price_copper, nil, "the portal's price is not the water's")
+  FM.eq(#parse("WTS portals, no water sorry").listings, 1, "no water is no water")
+  FM.eq(#parse("WTS portal to IF 1g").listings, 1, "portals alone")
+end
+
+function T.misspelled_crafts_and_rogues_stating_what_they_do()
+  FM.eq(one("LF Balcksmith").profession, "Blacksmithing", "balcksmith")
+  FM.eq(one("lf a 300 skilled tailour").profession, "Tailoring", "tailour")
+  FM.eq(one("WTB arcanite transmution").profession, "Alchemy", "transmution")
+  FM.eq(one("WTB Portall Darnassus").profession, "Portal", "portall")
+  FM.eq(one("LF Crusader Enchantment").profession, "Enchanting", "enchantment")
+  local can = one("Hello adventurers I can open the boxes for u (225skill) Tips welcome")
+  FM.eq(can.type, "SERVICE_OFFER", "what the poster can do, and tips")
+  FM.eq(can.profession, "Lockpicking", "boxes")
+  for _, l in ipairs(parse("who can open the boxes? tips welcome").listings) do
+    FM.ok(l.type ~= "SERVICE_OFFER", "asked, it is no offer")
+  end
+  FM.eq(parse("WTB 200 gold 1 bronze").isAd, false, "gold asked for is not a price")
+  FM.eq(one("WTB 200 gold bars").item_name ~= nil, true, "gold bars are goods")
+  local skill = one("Lockpick 225 close to Actioneer , Tip welcome")
+  FM.eq(skill.type, "SERVICE_OFFER", "the craft, the skill and tips")
+  FM.eq(skill.price_copper, nil, "a skill is not a price")
+  FM.eq(parse("i can open the gates myself").isAd, false, "nothing on offer")
 end
 
 function T.differences_recipes_given_away_and_short_requests()

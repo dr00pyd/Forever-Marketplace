@@ -67,6 +67,10 @@ function T.quests_from_links()
   FM.eq(group("anyone up for |cffffff00|Hquest:228:0|h[Mor'Ladim]|h|r?", "LFG").title, "Mor'Ladim", "anyone up for")
   g = group("LFG |cffffff00|Hquest:228:0|h[Mor'Ladim]|h|r and |cff40c040|Hquest:253:0|h[Bride of the Embalmer]|h|r", "LFG")
   FM.eq(g.title, "Mor'Ladim, Bride of the Embalmer", "two quests")
+  FM.eq(group("|cffffff00|Hquest:189:0|h[Bloodscalp Ears]|h|r anyone ?", "LFG").title, "Bloodscalp Ears", "a quest and 'anyone'")
+  FM.eq(group("anyone [[43] Big Game Hunter (208)]", "LFG").title, "Big Game Hunter", "'anyone' and a quest")
+  FM.eq(group("LF [[46] Mai'Zoth (206)]", "LFG").title, "Mai'Zoth", "LF and a quest")
+  FM.eq(parse("|cffff8040|Hquest:205:0|h[Troll Witchery]|h|r"), nil, "a quest alone may just be shown")
   -- a word inside a quest's name is not what the poster says
   FM.eq(group("LFG |cffff2020|Hquest:1:0|h[Need a Tank]|h|r", "LFG").roles.tank, nil, "a name is a name")
 end
@@ -84,6 +88,8 @@ function T.what_is_not_a_search_for_a_group()
     "EFN hleda nove cleny! Pratelska casual guilda s aktivnim Discordem (LFG, profese).",
     "WTS [Runecloth Bag] lfm",
     "LFG Hyjal Teleport (just go into inn)",
+    "LFM Rogue to open [Thorium Lockbox] (225)",
+    "LFM Rogue to open lockbox",
     "",
   }) do
     FM.eq(parse(text), nil, "not a group: " .. text)

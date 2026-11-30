@@ -141,6 +141,8 @@ function G.parse(raw)
     if lower:find(word, 1, true) then return nil end
   end
   if N.findWord(lower, "guild") or N.findWord(lower, "wts") or N.findWord(lower, "wtb") then return nil end
+  -- "LFM Rogue to open [Thorium Lockbox] (225)": work for a rogue, not a place in a group
+  if lower:find("lockbox", 1, true) or lower:find("lockpick", 1, true) or N.findWord(lower, "to open") then return nil end
   if #body > 140 and #quests == 0 then return nil end      -- a group is asked for in a line, not a paragraph
 
   local places, named = {}, {}
@@ -171,6 +173,13 @@ function G.parse(raw)
     for _, ask in ipairs({ "anyone for", "anyone up for", "any1 for", "anyone wanna", "anyone want to",
         "any one for", "anybody for" }) do
       if N.findWord(lower, ask) then kind = G.LFG break end
+    end
+    -- "[Bloodscalp Ears] anyone ?", "anyone [[43] Big Game Hunter (208)]", "LF [[46] Mai'Zoth (206)]":
+    -- a quest held up with a call for company
+    if not kind and #quests > 0 then
+      for _, ask in ipairs({ "anyone", "any1", "anybody", "lf" }) do
+        if N.findWord(lower, ask) then kind = G.LFG break end
+      end
     end
   end
   if not kind then return nil end

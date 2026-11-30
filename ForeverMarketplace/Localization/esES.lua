@@ -138,7 +138,7 @@ L.SET_LANG_CHANGED = "Idioma: %s. Escribe /reload para cambiar los textos que ya
 -- Minimap / slash
 L.MINIMAP_TIP_1 = "Clic izquierdo para abrir o cerrar."
 L.MINIMAP_TIP_2 = "Arrastra para mover el botón."
-L.SLASH_HELP = "Comandos: /fm (abrir o cerrar), /fm test <mensaje> (muestra cómo se lee un mensaje), /fm status, /fm activity (chat de comercio del último día), /fm net (addons al alcance), /fm net ping (pedirles que respondan)"
+L.SLASH_HELP = "Comandos: /fm (abrir o cerrar), /fm test <mensaje> (muestra cómo se lee un mensaje), /fm status, /fm activity (chat de comercio del último día), /fm net (addons al alcance), /fm net ping (pedirles que respondan), /fm w <nombre> (susurrar a un jugador, también con nombre de dos palabras)"
 L.SLASH_ACTIVITY = "Leído del chat de comercio en las últimas 24 horas: %d en venta, %d en compra, %d trueques, %d servicios ofrecidos, %d servicios buscados."
 L.NET_OFF = "No se envía ni se recibe nada: los dos ajustes de Entre addons están desactivados."
 L.NET_REACH = "Alcance ahora: %s."
