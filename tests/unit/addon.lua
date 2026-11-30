@@ -45,11 +45,28 @@ function T.trade_line_becomes_a_listing_after_a_tick()
   FM.eq(ns.Events.stats.read, 1, "read")
 end
 
+function T.settings_from_before_the_groups_tab_start_reading_looking_for_group()
+  local ns = FM.boot({ schema_version = 1, config = { defaultsVersion = 2,
+    channels = { trade = true, general = false, lfg = false } } })
+  FM.eq(ns.DB.config().channels.lfg, true, "turned on once, with the tab")
+  FM.eq(ns.DB.config().channels.general, false, "nothing else is touched")
+  ns.DB.config().channels.lfg = false
+  local saved = ForeverMarketplaceDB
+  ns = FM.boot(saved)
+  FM.eq(ns.DB.config().channels.lfg, false, "turned off afterwards: it stays off")
+end
+
 function T.other_channels_are_ignored_until_turned_on()
   local ns, frame = boot()
-  FM.chat(frame, "WTS " .. link(9, "L") .. " 5g", "S", { zoneChannelID = 26, channel = "LookingForGroup" })
+  FM.chat(frame, "LFG Hall of Thanes", "G", { zoneChannelID = 26, channel = "LookingForGroup" })
   FM.tick(1)
-  FM.eq(ns.ListingStore.count(), 0, "looking for group is off")
+  FM.eq(ns.GroupStore.count(FM.now), 1, "looking for group is read by default, for the Groups tab")
+  ns.GroupStore.clear()
+  ns.DB.config().channels.lfg = false
+  ns.Events.applyChannels()
+  FM.chat(frame, "LFG Hall of Thanes", "G2", { zoneChannelID = 26, channel = "LookingForGroup" })
+  FM.tick(1)
+  FM.eq(ns.GroupStore.count(FM.now), 0, "and not read once it is turned off")
   FM.chat(frame, "WTS " .. link(1, "A") .. " 5g", "S", { zoneChannelID = 1, channel = "General - City" })
   FM.tick(1)
   FM.eq(ns.ListingStore.count(), 1, "general is read by default")

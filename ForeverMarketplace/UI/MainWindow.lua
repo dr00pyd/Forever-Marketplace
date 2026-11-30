@@ -19,6 +19,7 @@ local TABS = {
   { key = "buying", label = "TAB_BUYING", view = "browse" },
   { key = "services", label = "TAB_SERVICES", view = "browse" },
   { key = "trading", label = "TAB_TRADING", view = "browse" },
+  { key = "groups", label = "TAB_GROUPS", view = "groups" },
   { key = "mine", label = "TAB_MINE", view = "mine" },
   { key = "watch", label = "TAB_WATCHLIST", view = "watch" },
   { key = "rep", label = "TAB_REPUTATION", view = "rep" },
@@ -257,6 +258,7 @@ local function build()
 
   current = tabIndex(DB.config().ui.tab)
   views.browse = ns.BrowseView.create(content)
+  views.groups = ns.GroupsView.create(content)
   views.mine = ns.MyListings.create(content)
   views.watch = ns.WatchlistView.create(content)
   views.rep = ns.ReputationView.create(content)

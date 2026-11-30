@@ -172,6 +172,8 @@ function Settings.create(parent)
   local dialogs = rawget(_G, "StaticPopupDialogs")
   local function doClear()
     Store.clear()
+    ns.GroupStore.clear()
+    ns.Bus.fire("GROUPS_CHANGED")
     ns.Print(L.SET_CLEARED)
     ns.Bus.fire("LISTINGS_CHANGED")
     view:Refresh()
@@ -195,9 +197,33 @@ function Settings.create(parent)
 
   -- the language of the addon's own texts. Chat is read the same way whatever is chosen.
   heading(view, L.SET_LANGUAGE, x3, -388)
+  -- A window is written once, so a new language needs the interface loaded again. The choice asks first
+  -- and does it itself; nothing is left half in one language and half in another.
+  local wanted
+  if type(dialogs) == "table" then
+    dialogs.FOREVERMARKETPLACE_LANGUAGE = {
+      text = "", button1 = rawget(_G, "YES") or "Yes", button2 = rawget(_G, "NO") or "No",
+      OnAccept = function()
+        if not wanted then return end
+        config().language = wanted
+        U.try(rawget(_G, "ReloadUI"))
+      end,
+      timeout = 0, whileDead = true, hideOnEscape = true,
+    }
+  end
   local previousLanguage
   for _, code in ipairs(ns.Locale.CHOICES) do
     local b = Skin.button(view, ns.Locale.NAMES[code] or L.SET_LANG_AUTO, 68, function()
+      if (config().language or "auto") == code then return end
+      local show = rawget(_G, "StaticPopup_Show")
+      if type(dialogs) == "table" and type(show) == "function" and type(rawget(_G, "ReloadUI")) == "function" then
+        wanted = code
+        dialogs.FOREVERMARKETPLACE_LANGUAGE.text =
+          L.SET_LANG_RELOAD_ASK:format(ns.Locale.NAMES[code] or L.SET_LANG_AUTO)
+        show("FOREVERMARKETPLACE_LANGUAGE")
+        return
+      end
+      -- a client that cannot load the interface again from here: say how
       config().language = code
       local shown = ns.Locale.apply(code)
       ns.Print(L.SET_LANG_CHANGED:format(ns.Locale.NAMES[shown] or shown))

@@ -10,8 +10,8 @@ local DB = {}
 ns.DB = DB
 
 local DEFAULT_CONFIG = {
-  channels = { trade = true, market = true, general = true, lfg = false, say = false, yell = false },
-  defaultsVersion = 2,
+  channels = { trade = true, market = true, general = true, lfg = true, say = false, yell = false },
+  defaultsVersion = 3,
   share = false,           -- announce own listings to guild and group (addon-to-addon)
   relay = true,            -- pass trade chat on to other addons, and take what they pass on
   notifyToast = true,
@@ -59,7 +59,9 @@ function DB.init()
   -- Settings saved by an older version: players trade in General too (seen in every large city), so it is
   -- read from now on. Done once; turning it off afterwards in Settings is respected.
   if not fresh and savedDefaults < 2 then db.config.channels.general = true end
-  db.config.defaultsVersion = 2
+  -- The Groups tab reads who is looking for a group, and most of that is said in Looking For Group.
+  if not fresh and savedDefaults < 3 then db.config.channels.lfg = true end
+  db.config.defaultsVersion = 3
   for _, name in ipairs({ "listings", "tombstones", "watches", "players", "trades", "prices", "recipes", "activity" }) do
     if type(db[name]) ~= "table" then db[name] = {} end
   end

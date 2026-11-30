@@ -115,7 +115,14 @@ local function process(msg, now)
   if config.dev and Parser.needsReview(result) then
     record("review", C.REVIEW_MAX, (result.isAd and "unsure" or result.reason) .. "|" .. msg.text)
   end
-  if not result.isAd then return false end
+  if not result.isAd then
+    -- not trade: it may be someone looking for a group, or a group looking for players
+    if ns.GroupStore.observe(msg, now, Id.isSelf(msg.sender, msg.guid)) then
+      E.stats.groups = (E.stats.groups or 0) + 1
+      ns.Bus.fire("GROUPS_CHANGED")
+    end
+    return false
+  end
   E.stats.ads = E.stats.ads + 1
   -- other addons, far from this chat, get the line too
   Sync.heardInChat(msg.sender, msg.kind, msg.text, now)
@@ -257,6 +264,7 @@ local function sweep()
   local now = U.now()
   if Store.tick(now) then ns.Bus.fire("LISTINGS_CHANGED") end
   ns.Activity.sweep(now)
+  if ns.GroupStore.sweep(now) then ns.Bus.fire("GROUPS_CHANGED") end
   ns.Network.maintain(now)   -- joins the network channel when it is wanted, keeps it out of the chat windows
   Sync.hello(now)            -- no more often than every few minutes; keeps the player known to others
 end

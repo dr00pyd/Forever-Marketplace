@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tests"))
 from luaenv import ROOT, new_runtime  # noqa: E402
 
 EXPECTED = re.compile(
-    r"^(ForeverMarketplaceDB|ForeverMarketplaceFrame|ForeverMarketplaceFrameTab\d|ForeverMarketplaceMinimapButton|"
+    r"^(ForeverMarketplaceDB|ForeverMarketplaceFrame|ForeverMarketplaceFrameTab\d+|ForeverMarketplaceMinimapButton|"
     r"ForeverMarketplaceEditFrame|ForeverMarketplacePostFrame|ForeverMarketplaceNotice|"
     r"ForeverMarketplace_OnCompartmentClick|SLASH_FOREVERMARKETPLACE\d)$")
 

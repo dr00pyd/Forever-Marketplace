@@ -43,13 +43,17 @@ end
 -- Opens the chat box addressed to the poster with the suggested text in it. Nothing is sent: the player
 -- presses Enter themself.
 function Details.openWhisper(l)
-  local name, text = l.seller_character_name, Details.whisperText(l)
+  return Details.openWhisperTo(l.seller_character_name, l.seller_character_guid, Details.whisperText(l))
+end
+
+-- The same for any player and any text (the Groups tab uses it).
+function Details.openWhisperTo(name, guid, text)
   -- ask the game whether this player can be whispered at all; the answer arrives a moment later and is
   -- shown as a line in chat if the answer is no
   local chat = rawget(_G, "C_ChatInfo")
-  if l.seller_character_guid and type(chat) == "table" and type(chat.RequestCanLocalWhisperTarget) == "function" then
-    Details.asked = { guid = l.seller_character_guid, name = name }
-    U.try(chat.RequestCanLocalWhisperTarget, l.seller_character_guid)
+  if guid and type(chat) == "table" and type(chat.RequestCanLocalWhisperTarget) == "function" then
+    Details.asked = { guid = guid, name = name }
+    U.try(chat.RequestCanLocalWhisperTarget, guid)
   end
   local util = rawget(_G, "ChatFrameUtil")
   -- The target is set on the chat box itself, the way the game's own "reply" does it. Building "/w name

@@ -19,6 +19,7 @@ LANGUAGES = ("enUS", "svSE", "esES")
 # (file, width) -> label keys ("KEY%240" fills a %d in), or "=text" for a label that is no key
 BUTTONS = {
     ("BrowseView.lua", 60): ["RESET_FILTERS"],
+    ("GroupsView.lua", 90): ["BTN_WHISPER"],
     ("EditListing.lua", 90): ["FORM_READ", "FORM_SAVE", "FORM_CANCEL"],
     ("EditListing.lua", 150): ["FORM_SAVE_POST"],
     ("ListingDetails.lua", "BW"): ["BTN_EDIT", "BTN_POST", "BTN_CONFIRM", "BTN_RENEW", "BTN_RESERVE", "BTN_UNRESERVE",

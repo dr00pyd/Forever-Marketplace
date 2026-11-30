@@ -67,7 +67,7 @@ function T.every_tab_opens_with_data_in_it()
     clickTab(tab.key, ns)
     noErrors(ns, "tab " .. tab.key)
   end
-  FM.eq(#ForeverMarketplaceFrame.tabButtons, 9, "nine tabs")
+  FM.eq(#ForeverMarketplaceFrame.tabButtons, 10, "ten tabs")
 end
 
 function T.listing_form_creates_and_edits()
@@ -554,6 +554,85 @@ function T.the_language_follows_the_game_or_the_choice_in_settings()
   FM.eq(ns.L.TAB_BROWSE, "Bläddra", "texts written from now on are Swedish")
   FM.ok(FM.printed[#FM.printed]:find("Svenska", 1, true) ~= nil, "the player is told")
   FM.ok(FM.printed[#FM.printed]:find("/reload", 1, true) ~= nil, "and how to change what is already on screen")
+end
+
+function T.choosing_a_language_asks_and_loads_the_interface_again()
+  local reloads = 0
+  ReloadUI = function() reloads = reloads + 1 end
+  FM.frames, FM.popup, FM.acceptPopups = {}, nil, false
+  local ns = boot()
+  SlashCmdList.FOREVERMARKETPLACE("")
+  clickTab("settings", ns)
+  local function button(text)
+    for _, f in ipairs(FM.frames) do
+      if rawget(f, "_text") == text and f._scripts.OnClick then return f end
+    end
+  end
+  local spanish = button("Español")
+  spanish._scripts.OnClick(spanish)
+  FM.eq(FM.popup, "FOREVERMARKETPLACE_LANGUAGE", "the player is asked")
+  FM.ok(StaticPopupDialogs.FOREVERMARKETPLACE_LANGUAGE.text:find("Español", 1, true) ~= nil, "about that language")
+  FM.eq(ns.DB.config().language, "auto", "nothing changes before the answer")
+  FM.eq(ns.L.TAB_BROWSE, "Browse", "and nothing is half translated")
+  FM.eq(reloads, 0, "no reload without a yes")
+  FM.acceptPopups = true
+  spanish._scripts.OnClick(spanish)
+  FM.acceptPopups = false
+  FM.eq(ns.DB.config().language, "esES", "yes: the choice is saved")
+  FM.eq(reloads, 1, "and the interface is loaded again, once")
+  noErrors(ns, "choosing a language")
+  -- the language already in use: no question
+  FM.popup = nil
+  local auto = button("Auto")
+  ns.DB.config().language = "auto"
+  auto._scripts.OnClick(auto)
+  FM.eq(FM.popup, nil, "the language in use is not asked about")
+  ReloadUI = nil
+end
+
+function T.groups_tab_shows_who_is_looking_for_a_group()
+  local ns, frame = boot()
+  FM.eq(ns.DB.config().channels.lfg, true, "Looking For Group is read")
+  FM.chat(frame, "LF tank Hall of thanes", "Leader One")
+  FM.chat(frame, "LFG |cffffff00|Hquest:228:0|h[Mor'Ladim]|h|r", "Seeker Two")
+  FM.chat(frame, "WTS " .. link(14046, "Runecloth Bag") .. " 5g each", "Seller One")
+  FM.chat(frame, "anyone seen my cat", "Chatter")
+  FM.tick(1)
+  local G = ns.GroupStore
+  FM.eq(G.count(FM.now), 2, "two searches for a group")
+  FM.eq(ns.ListingStore.liveCount(FM.now), 1, "the trade line is on the board, the others are not")
+  SlashCmdList.FOREVERMARKETPLACE("")
+  clickTab("groups", ns)
+  noErrors(ns, "groups tab")
+  local rows = G.query({}, FM.now)
+  FM.eq(#rows, 2, "both listed")
+  local lfm = G.query({ kind = "LFM" }, FM.now)[1]
+  FM.eq(lfm.name, "Leader One", "the group that wants players")
+  FM.eq(lfm.title, "The Hall of Thanes", "the place by its name")
+  FM.eq(#G.query({ role = "tank" }, FM.now), 1, "by role")
+  FM.eq(#G.query({ category = "quest" }, FM.now), 1, "by what it is for")
+  FM.eq(#G.query({ text = "ladim" }, FM.now), 1, "by a word")
+  FM.eq(ns.GroupsView.rolesText(lfm), "Tank", "the role asked for")
+  -- the whisper is suggested, addressed, and in English
+  FM.eq(ns.GroupsView.whisperText(lfm), "Hi! Do you still need players for The Hall of Thanes?", "to a group")
+  FM.eq(ns.GroupsView.whisperText(G.query({ kind = "LFG" }, FM.now)[1]),
+    "Hi! Are you still looking for a group for Mor'Ladim?", "to a player")
+  ns.ListingDetails.openWhisperTo(lfm.name, lfm.guid, ns.GroupsView.whisperText(lfm))
+  FM.eq(FM.whispers[#FM.whispers].name, "Leader One", "addressed to the poster")
+  -- the same player says something new: one row, the new one
+  FM.chat(frame, "LF healer Hall of thanes last spot", "Leader One", { lineID = 9 })
+  FM.tick(1)
+  FM.eq(G.count(FM.now), 2, "still one row for that player")
+  FM.eq(ns.GroupsView.rolesText(G.query({ kind = "LFM" }, FM.now)[1]), "Healer", "what they said last")
+  -- a hidden player's row is hidden here too
+  ns.Reviews.setIgnored("Seeker Two", true, FM.now)
+  FM.eq(#G.query({}, FM.now), 1, "a hidden player is hidden")
+  -- a quarter of an hour later it is no longer news
+  FM.now = FM.now + 16 * 60
+  FM.eq(G.count(FM.now), 0, "run out")
+  FM.ok(G.sweep(FM.now), "and removed")
+  clickTab("groups", ns)
+  noErrors(ns, "groups tab, empty")
 end
 
 function T.every_text_key_used_by_the_views_exists()

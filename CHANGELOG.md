@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.10 (2026-11-30): Groups
+
+- A Groups tab: who is looking for a group, and which groups are looking for players. Read from the same
+  chat as the board: "LF tank Hall of Thanes", "LFM LBRS tank heal 1 dps", "LF1M healer stockades", "DPS LFG
+  HoT", "anyone for [Morbent Fel]?". The place is named when the line names it (also by its short name: HoT,
+  LBRS, stocks), a quest from its link; otherwise the line itself is shown. Filter by who is looking, what
+  for and role; right-click a row or use its button to whisper. A message stays for 15 minutes, one per
+  player, and is kept in memory only. Guild recruitment is left out.
+- Looking For Group is read by default (it was off). Settings saved by an older version get it turned on
+  once; turning it off afterwards is respected.
+- Choosing a language asks once and loads the interface again by itself, so the whole window changes at the
+  same time. Before, the texts already on screen stayed as they were until /reload.
+
 ## 0.5.9 (2026-11-30): Swedish and Spanish
 
 - The addon's own texts in Swedish and Spanish, besides English. Settings has a Language row: Auto (the

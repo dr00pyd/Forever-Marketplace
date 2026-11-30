@@ -8,14 +8,14 @@ private notes about players and see what has been asked for an item before.
 It works on its own. No other program, no account, no website and no internet connection outside the game
 are needed.
 
-Status: **0.5.9, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
+Status: **0.5.10, beta.** The board, the listing form, recipe links and posting to chat have run in the game. The watchlist,
 reputation and sharing are new and still being tested in the game, so expect rough edges and please report
 what you find (see `SUPPORT.md`).
 
 ## What it does
 
 **The board**
-- Reads the public channels you choose (Trade and General by default). Whispers, party, raid, guild and officer chat
+- Reads the public channels you choose (Trade, General and Looking For Group by default). Whispers, party, raid, guild and officer chat
   are never read.
 - Understands selling, buying, trading, offered and requested services; several listings in one message;
   prices per item, per stack and in total; ranges, quantities, who brings the materials, places.
@@ -24,6 +24,13 @@ what you find (see `SUPPORT.md`).
   exact, unique item name.
 - One listing per poster and item: a repost renews it, a new price updates it.
 - Listings leave the list by themselves (60 minutes; 15 for portals and summons; adjustable).
+
+**Groups** (tab Groups)
+- Who is looking for a group, and which groups are looking for players, read from the same chat: the place
+  or the quest, the roles asked for, the player and how long ago. Filter by who is looking, what for and
+  role. Right-click to whisper.
+- A message stays for 15 minutes and only the player's newest one is shown. These are kept in memory and
+  are not saved.
 
 **Your own listings** (tab My Listings)
 - Your own chat posts are found automatically and wait under Pending until you confirm them.
