@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON or "ForeverMarketplace"
-ns.VERSION = "0.5.11"
+ns.VERSION = "0.5.12"
 ns.SCHEMA_VERSION = 1
 
 local C = {}

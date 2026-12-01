@@ -160,9 +160,12 @@ function G.parse(raw)
 
   local kind
   local wantsGroup = N.findWord(lower, "lfg") or N.findWord(lower, "looking for group")
-    or N.findWord(lower, "looking for a group")
-  local wantsPlayers = N.findWord(lower, "lfm") or lower:find("%f[%a]lf%s*%d+%s*m%f[%A]")
+    or N.findWord(lower, "looking for a group") or N.findWord(lower, "lfp")
+    or N.findWord(lower, "looking for party") or N.findWord(lower, "looking for a party")
+  -- "LMF": the same three letters typed in a hurry; "2 spots for big game hunter": a group with room
+  local wantsPlayers = N.findWord(lower, "lfm") or N.findWord(lower, "lmf") or lower:find("%f[%a]lf%s*%d+%s*m%f[%A]")
     or N.findWord(lower, "looking for more") or lower:find("%f[%a]need%s+%d+%s+more%f[%A]")
+    or lower:find("%f[%d]%d+%s+spots?%f[%A]")
     or asksForRole(lower)
   if wantsPlayers then
     kind = G.LFM
@@ -171,15 +174,17 @@ function G.parse(raw)
   elseif #quests > 0 or #places > 0 then
     -- "anyone for [Morbent Fel]?", "anyone up for stockades": only with something to be up for
     for _, ask in ipairs({ "anyone for", "anyone up for", "any1 for", "anyone wanna", "anyone want to",
-        "any one for", "anybody for" }) do
+        "any one for", "anybody for", "someone for", "someone up for", "some1 for" }) do
       if N.findWord(lower, ask) then kind = G.LFG break end
     end
     -- "[Bloodscalp Ears] anyone ?", "anyone [[43] Big Game Hunter (208)]", "LF [[46] Mai'Zoth (206)]":
     -- a quest held up with a call for company
     if not kind and #quests > 0 then
-      for _, ask in ipairs({ "anyone", "any1", "anybody", "lf" }) do
+      for _, ask in ipairs({ "anyone", "any1", "anybody", "lf", "someone", "some1", "help" }) do
         if N.findWord(lower, ask) then kind = G.LFG break end
       end
+      -- "[[46] Mai'Zoth (206)] ?": a quest and a question mark, nothing else
+      if not kind and lower:find("?", 1, true) and lower:find("^[%s%p]*$") then kind = G.LFG end
     end
   end
   if not kind then return nil end

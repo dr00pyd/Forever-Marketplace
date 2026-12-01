@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.12 (2026-12-01): quest calls on the Groups tab
+
+From 41 more lines of chat (2026-12-01), nearly all searches for company for a quest. The Groups tab found
+22 of the 30 at first; now 30:
+
+- A quest and a question mark is a search: "[[46] Mai'Zoth (206)] ?".
+- "someone [quest] ?", "someone up for [quest] ?" and "lfp [quest]" are read as a player looking for a group.
+- "2 spots for big game hunter" and "LMF [quest]" are read as a group looking for players.
+- "paying 2g help for quest [quest]" is shown on the Groups tab. It was read as goods bought for 2 g.
+- A guild that "is recruiting" and is "looking for adventurers" is no longer read as a request for a boost.
+
 ## 0.5.11 (2026-11-30): more of the chat read
 
 - `/fm w <name>` opens a whisper to a player, also one whose name is two words (the game's own /w takes

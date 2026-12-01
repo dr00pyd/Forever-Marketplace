@@ -1273,6 +1273,27 @@ local parseOnce = Chat.parse
 local function afterwards(result, raw)
   if not result.isAd or type(raw) ~= "string" then return result end
   local lower = N.lower(raw)
+  -- "<Name> is recruiting! ... Looking for adventurers who know that dungeons are more fun with friends":
+  -- a guild looking for members asks for no service
+  if lower:find("%f[%a]is recruiting%f[%A]") or lower:find("%f[%a]are recruiting%f[%A]")
+      or lower:find("%f[%a]now recruiting%f[%A]") then
+    result.listings, result.isAd, result.reason = {}, false, "group_or_guild"
+    return result
+  end
+  -- "paying 2g help for quest [[40] Cyclonian (1712)]": company for a quest is asked for, no goods are bought
+  if lower:find("quest", 1, true) then
+    local kept = {}
+    for _, l in ipairs(result.listings) do
+      if not (l.type == T.BUY and l.item_name and N.lower(l.item_name):find("^help%f[%A]")) then kept[#kept + 1] = l end
+    end
+    if #kept < #result.listings then
+      result.listings = kept
+      if #kept == 0 then
+        result.isAd, result.reason = false, "group_or_guild"
+        return result
+      end
+    end
+  end
   -- "WTB 200 gold 1 bronze": gold is what is asked for, so the amount is no price and nothing is traded
   -- ("WTB 200 gold bars" is goods: only gold followed by a number, a sign or nothing)
   local afterGold = lower:match("^%s*wtb%s+%d+%s*gold(.*)$") or lower:match("^%s*buying%s+%d+%s*gold(.*)$")

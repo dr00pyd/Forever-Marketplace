@@ -96,4 +96,19 @@ function T.what_is_not_a_search_for_a_group()
   end
 end
 
+function T.quest_calls_in_a_questing_zone()
+  FM.eq(group("[[46] Mai'Zoth (206)] ?", "LFG").category, "quest", "a quest and a question mark")
+  FM.eq(parse("[[45] Stranglethorn Fever (348)]"), nil, "a quest alone is only shown")
+  group("2 spots for big game hunter", "LFM")
+  group("someone |cffff2020|Hquest:206:0|h[Mai'Zoth]|h|r ?", "LFG")
+  group("someone up for [[40] Colonel Kurzen (202)] ?", "LFG")
+  group("LMF [The Bloodsail Buccaneers] quest is to kill the 3 captain", "LFM")
+  group("lfp |cffff2020|Hquest:8551:0|h[The Captain's Chest]|h|r", "LFG")
+  group("paying 2g help for quest [[40] Cyclonian (1712)]", "LFG")
+  local ns = FM.ns or FM.load()
+  FM.eq(ns.ChatParser.parse("paying 2g help for quest [[40] Cyclonian (1712)]").isAd, false, "help is no goods")
+  FM.eq(ns.ChatParser.parse("<Testguild> is recruiting! Looking for adventurers who like dungeon runs.").isAd,
+    false, "a guild recruiting asks for no service")
+end
+
 return T
